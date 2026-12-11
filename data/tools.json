@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:16:08.665Z",
+  "updatedAt": "2026-12-11T03:16:20.665Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v2.5 Pro",
   "systemReleases": [],
@@ -8,7 +8,7 @@
     "accent": "#6366f1",
     "layout": "grid-3",
     "blur": 8,
-    "overlay": 55,
+    "overlay": 17,
     "showStats": true,
     "siteTitle": "DuyTools",
     "siteSubtitle": "Không gian công cụ cá nhân & quản trị đồng bộ",
