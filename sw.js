@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duytools-v3.1.2';
+const CACHE_NAME = 'duytools-v3.2';
 const CORE_ASSETS = ['./', './index.html', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -21,13 +21,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Let browser handle HTML tools & binary files natively (prevents SW hangs on large tools)
+  if (url.pathname.includes('/tools/') || url.pathname.includes('/files/')) return;
+
   // Always fresh manifest & data/tools.json
   if (url.pathname.endsWith('manifest.json') || url.pathname.endsWith('data/tools.json')) {
     event.respondWith(fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request)));
     return;
   }
 
-  // Stale-While-Revalidate for app shell & static assets (instant Windows PWA open)
+  // Stale-While-Revalidate for app shell
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(event.request).then((cached) => {
