@@ -233,7 +233,7 @@
           </div>
 
           <p class="text-[11px] text-slate-400 text-center mt-5 leading-relaxed">
-            Phiên bản <span class="font-mono text-slate-300">v2.2 Pro</span> · Không hỗ trợ chế độ khách
+            Phiên bản <span class="font-mono text-slate-300">v2.3 Pro</span> · Không hỗ trợ chế độ khách
           </p>
         </div>
       </div>
@@ -331,7 +331,7 @@
             <!-- Command Search -->
             <div class="relative flex-1 max-w-lg">
               <i data-lucide="search" class="w-4 h-4 theme-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input id="search-input" name="duytools_search_query" type="search" autocomplete="off" spellcheck="false" placeholder="Tìm nhanh công cụ... (Ctrl + K)" class="w-full pl-10 pr-16 py-2 text-sm rounded-xl bg-white/10 border theme-border theme-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition" />
+              <input id="search-input" name="duytools_search_query" type="search" autocomplete="new-password" readonly spellcheck="false" placeholder="Tìm nhanh công cụ... (Ctrl + K)" class="w-full pl-10 pr-16 py-2 text-sm rounded-xl bg-white/10 border theme-border theme-text placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition" />
               <kbd class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono theme-muted border theme-border rounded-md">Ctrl K</kbd>
             </div>
           </div>
@@ -720,7 +720,8 @@
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Loại công cụ</label>
             <select id="field-type" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white outline-none">
-              <option value="html">File HTML (Lưu trực tiếp GitHub)</option>
+              <option value="html">File HTML (Chạy trực tiếp trên web)</option>
+              <option value="file">File tải về (.ZIP, .PS1, .BAT, .LSP, .EXE...)</option>
               <option value="link">Link Web ngoài (URL)</option>
             </select>
           </div>
@@ -754,6 +755,29 @@
             <input id="field-open-newtab" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
             Mở ở tab mới thay vì nhúng trong khung (dùng cho trang chặn iframe)
           </label>
+        </div>
+
+        <div id="section-file-upload" class="hidden space-y-3">
+          <div class="p-4 rounded-2xl bg-violet-50/70 border-2 border-dashed border-violet-300 space-y-2.5" id="dropzone-binary-file">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-violet-950">Tải lên gói Tool / Phần mềm (.zip, .ps1, .bat, .lsp, .xlsx, .pdf...)</div>
+                <p class="text-[11px] text-violet-700 mt-0.5">File sẽ được lưu trực tiếp trong thư mục <code class="font-mono">files/</code> trên GitHub (tối đa ~20 MB) để tải về bất cứ lúc nào.</p>
+              </div>
+              <label for="field-binary-file" class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Chọn file từ máy</span>
+              </label>
+              <input id="field-binary-file" type="file" class="hidden" />
+            </div>
+            <div id="binary-file-info" class="text-xs font-mono text-slate-600 bg-white px-3 py-2 rounded-xl border border-violet-200">
+              Chưa chọn file nào
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Hướng dẫn sử dụng nhanh (tùy chọn)</label>
+            <textarea id="field-file-guide" rows="3" placeholder="VD: Giải nén ZIP -> chạy file chay_tool.bat..." class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:border-indigo-500 outline-none"></textarea>
+          </div>
         </div>
 
         <div id="section-html-code" class="space-y-3">
@@ -846,7 +870,7 @@
             <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-600 hover:underline">Tạo Token trên GitHub &rarr;</a>
           </div>
           <div class="flex gap-2">
-            <input id="cfg-token" type="password" placeholder="github_pat_... hoặc ghp_..." class="flex-1 px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-300 outline-none" />
+            <input id="cfg-token" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" placeholder="github_pat_... hoặc ghp_..." class="flex-1 px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-300 outline-none" />
             <button id="btn-test-github" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Kiểm tra</button>
           </div>
         </div>
@@ -1212,7 +1236,8 @@
         activeBlobUrl: null,
         deferredInstallPrompt: null,
         pendingBgAppData: null,
-        pendingBgLoginData: null
+        pendingBgLoginData: null,
+        pendingBinaryFile: null
       };
 
       function isAdminEmail(email) {
@@ -1732,8 +1757,11 @@
         grid.innerHTML = list.map(tool => {
           const isPrivate = tool.visibility === 'admin';
           const isLink = tool.type === 'link';
+          const isFile = tool.type === 'file';
           const isPinned = state.pins.includes(tool.id);
           const accentColor = tool.color || state.theme.accent || '#6366f1';
+          const typeBadgeClass = isFile ? 'bg-violet-500/15 text-violet-400' : (isLink ? 'bg-sky-500/15 text-sky-400' : 'bg-emerald-500/15 text-emerald-400');
+          const typeBadgeLabel = isFile ? (tool.fileName ? tool.fileName.split('.').pop().toUpperCase().slice(0, 6) : 'FILE') : (isLink ? 'Link' : 'HTML');
 
           if (isList) {
             return `
@@ -1745,7 +1773,9 @@
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <h3 class="text-sm font-bold theme-text truncate">${escapeHtml(tool.name)}</h3>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${typeBadgeClass}">${escapeHtml(typeBadgeLabel)}</span>
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-mono theme-muted border theme-border">${escapeHtml(tool.version || 'v1.0')}</span>
+                      ${isFile && tool.fileSize ? `<span class="text-[10px] font-mono theme-muted">${escapeHtml(tool.fileSize)}</span>` : ''}
                       ${isPrivate ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400">Admin</span>' : ''}
                     </div>
                     <p class="text-xs theme-muted truncate mt-0.5">${escapeHtml(tool.description || 'Không có mô tả.')}</p>
@@ -1755,13 +1785,13 @@
                   <button type="button" data-action="pin" data-id="${escapeHtml(tool.id)}" title="Ghim công cụ" class="p-2 rounded-xl hover:bg-white/10 transition ${isPinned ? 'text-amber-400' : 'theme-muted'}">
                     <i data-lucide="star" class="w-4 h-4 ${isPinned ? 'fill-amber-400' : ''}"></i>
                   </button>
-                  ${!isLink ? `<button type="button" data-action="download" data-id="${escapeHtml(tool.id)}" title="Tải file .html về máy" class="p-2 rounded-xl theme-muted hover:text-emerald-400 hover:bg-white/10 transition"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${!isLink && !isFile ? `<button type="button" data-action="download" data-id="${escapeHtml(tool.id)}" title="Tải file .html về máy" class="p-2 rounded-xl theme-muted hover:text-emerald-400 hover:bg-white/10 transition"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
                   ${admin ? `
                     <button type="button" data-action="edit" data-id="${escapeHtml(tool.id)}" title="Sửa / Cập nhật" class="p-2 rounded-xl theme-muted hover:text-indigo-400 hover:bg-white/10 transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                     <button type="button" data-action="delete" data-id="${escapeHtml(tool.id)}" title="Xóa" class="p-2 rounded-xl theme-muted hover:text-rose-400 hover:bg-white/10 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                   ` : ''}
-                  <button type="button" data-action="open" data-id="${escapeHtml(tool.id)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-white text-xs font-semibold transition">
-                    <span>Mở dùng</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <button type="button" data-action="${isFile ? 'download' : 'open'}" data-id="${escapeHtml(tool.id)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-white text-xs font-semibold transition">
+                    <span>${isFile ? 'Tải về' : 'Mở dùng'}</span><i data-lucide="${isFile ? 'download' : 'arrow-up-right'}" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </article>
@@ -1777,7 +1807,7 @@
                     ${escapeHtml(tool.icon || '🛠️')}
                   </div>
                   <div class="flex items-center gap-1">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${isLink ? 'bg-sky-500/15 text-sky-400' : 'bg-emerald-500/15 text-emerald-400'}">${isLink ? 'Link' : 'HTML'}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${typeBadgeClass}">${escapeHtml(typeBadgeLabel)}</span>
                     <span class="px-2 py-0.5 rounded-md text-[10px] font-mono theme-muted border theme-border">${escapeHtml(tool.version || 'v1.0')}</span>
                     <button type="button" data-action="pin" data-id="${escapeHtml(tool.id)}" title="Ghim lên đầu" class="p-1.5 rounded-lg hover:bg-white/10 transition ${isPinned ? 'text-amber-400' : 'theme-muted'}">
                       <i data-lucide="star" class="w-3.5 h-3.5 ${isPinned ? 'fill-amber-400' : ''}"></i>
@@ -1790,21 +1820,22 @@
                   ${isPrivate ? '<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400">Admin</span>' : ''}
                 </div>
                 <p class="mt-1.5 text-xs theme-muted leading-relaxed line-clamp-2 min-h-[36px]">
-                  ${escapeHtml(tool.description || 'Không có mô tả.')}
+                  ${escapeHtml(tool.description || (isFile && tool.guide ? tool.guide : 'Không có mô tả.'))}
                 </p>
+                ${isFile && tool.fileName ? `<div class="mt-2 text-[11px] font-mono theme-muted truncate">📦 ${escapeHtml(tool.fileName)}${tool.fileSize ? ' (' + escapeHtml(tool.fileSize) + ')' : ''}</div>` : ''}
               </div>
 
-              <div class="mt-5 pt-3.5 border-t theme-border flex items-center justify-between gap-2">
+              <div class="mt-4 pt-3.5 border-t theme-border flex items-center justify-between gap-2">
                 <span class="text-[11px] theme-muted truncate">${escapeHtml(tool.category)} · ${formatDate(tool.updatedAt)}</span>
                 <div class="flex items-center gap-1 shrink-0">
-                  ${!isLink ? `<button type="button" data-action="download" data-id="${escapeHtml(tool.id)}" title="Tải file .html về máy" class="p-2 rounded-lg theme-muted hover:text-emerald-400 hover:bg-white/10 transition"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${!isLink && !isFile ? `<button type="button" data-action="download" data-id="${escapeHtml(tool.id)}" title="Tải file .html về máy" class="p-2 rounded-lg theme-muted hover:text-emerald-400 hover:bg-white/10 transition"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
                   ${admin ? `
-                    <button type="button" data-action="edit" data-id="${escapeHtml(tool.id)}" title="Sửa / Cập nhật HTML" class="p-2 rounded-lg theme-muted hover:text-indigo-400 hover:bg-white/10 transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-action="edit" data-id="${escapeHtml(tool.id)}" title="Sửa / Cập nhật" class="p-2 rounded-lg theme-muted hover:text-indigo-400 hover:bg-white/10 transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                     <button type="button" data-action="delete" data-id="${escapeHtml(tool.id)}" title="Xóa" class="p-2 rounded-lg theme-muted hover:text-rose-400 hover:bg-white/10 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                   ` : ''}
-                  <button type="button" data-action="open" data-id="${escapeHtml(tool.id)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-white text-xs font-semibold shadow-sm transition">
-                    <span>Mở dùng</span>
-                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                  <button type="button" data-action="${isFile ? 'download' : 'open'}" data-id="${escapeHtml(tool.id)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg text-white text-xs font-semibold shadow-sm transition">
+                    <span>${isFile ? 'Tải về' : 'Mở dùng'}</span>
+                    <i data-lucide="${isFile ? 'download' : 'arrow-up-right'}" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </div>
@@ -1863,6 +1894,9 @@
       }
 
       function enterApp() {
+        state.searchQuery = '';
+        const si = document.getElementById('search-input');
+        if (si) { si.value = ''; si.setAttribute('readonly', 'readonly'); }
         document.getElementById('login-view').classList.add('hidden');
         document.getElementById('app-view').classList.remove('hidden');
         applyTheme(state.theme);
@@ -1949,6 +1983,32 @@
       async function downloadToolHtml(toolId) {
         const tool = state.tools.find(t => t.id === toolId);
         if (!tool || tool.type === 'link') return;
+
+        if (tool.type === 'file') {
+          if (!tool.filePath) {
+            showToast('Công cụ này chưa có file đính kèm trên GitHub.', 'error');
+            return;
+          }
+          showToast(`Đang tải "${tool.fileName || tool.name}"...`, 'info');
+          try {
+            const { owner, repo, branch } = state.config;
+            const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${tool.filePath}`;
+            const res = await fetch(rawUrl);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = tool.fileName || tool.filePath.split('/').pop();
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast(`Đã tải xuống ${tool.fileName || tool.name}!`, 'success');
+          } catch (err) {
+            showToast('Lỗi tải file từ GitHub: ' + err.message, 'error');
+          }
+          return;
+        }
+
         showToast(`Đang chuẩn bị tải "${tool.name}"...`, 'info');
         const html = await loadToolHtmlContent(tool);
         if (!html) {
@@ -2070,6 +2130,7 @@
       function toggleToolTypeSections() {
         const type = document.getElementById('field-type').value;
         document.getElementById('section-link-url').classList.toggle('hidden', type !== 'link');
+        document.getElementById('section-file-upload').classList.toggle('hidden', type !== 'file');
         document.getElementById('section-html-code').classList.toggle('hidden', type !== 'html');
       }
       function updateHtmlSizeBadge() {
@@ -2085,6 +2146,7 @@
 
         const modal = document.getElementById('tool-modal');
         document.getElementById('tool-modal-status').textContent = '';
+        state.pendingBinaryFile = null;
 
         if (editId) {
           const tool = state.tools.find(t => t.id === editId);
@@ -2101,6 +2163,10 @@
           document.getElementById('field-desc').value = tool.description || '';
           document.getElementById('field-url').value = tool.url || '';
           document.getElementById('field-open-newtab').checked = !!tool.openNewTab;
+          document.getElementById('field-file-guide').value = tool.guide || '';
+          document.getElementById('binary-file-info').textContent = tool.type === 'file' && tool.fileName
+            ? `File hiện tại: ${tool.fileName}${tool.fileSize ? ' (' + tool.fileSize + ')' : ''} — chọn file mới nếu muốn thay thế`
+            : 'Chưa chọn file nào';
           document.getElementById('field-html-content').value = 'Đang tải mã nguồn...';
           toggleToolTypeSections();
           modal.classList.remove('hidden');
@@ -2122,6 +2188,8 @@
           document.getElementById('field-type').value = 'html';
           document.getElementById('field-category').value = 'HTML Tool';
           document.getElementById('field-visibility').value = 'authorized';
+          document.getElementById('field-file-guide').value = '';
+          document.getElementById('binary-file-info').textContent = 'Chưa chọn file nào';
           document.getElementById('field-html-content').value = '';
           toggleToolTypeSections();
           updateHtmlSizeBadge();
@@ -2139,22 +2207,45 @@
         const url = document.getElementById('field-url').value.trim();
         const htmlContent = document.getElementById('field-html-content').value;
 
+        const prevTool = existingId ? state.tools.find(t => t.id === existingId) : null;
         if (type === 'link' && !url) { showToast('Vui lòng nhập URL.', 'warning'); return; }
         if (type === 'html' && !htmlContent.trim()) { showToast('Vui lòng dán code hoặc chọn file .html.', 'warning'); return; }
+        if (type === 'file' && !state.pendingBinaryFile && !(prevTool && prevTool.filePath)) {
+          showToast('Vui lòng chọn file (.zip, .ps1, .bat...) để tải lên.', 'warning');
+          return;
+        }
 
         const id = existingId || slugify(name);
-        const filePath = type === 'html' ? `tools/${id}.html` : '';
+        let filePath = '';
+        let fileName = prevTool ? (prevTool.fileName || '') : '';
+        let fileSize = prevTool ? (prevTool.fileSize || '') : '';
+
+        if (type === 'html') {
+          filePath = `tools/${id}.html`;
+        } else if (type === 'file') {
+          if (state.pendingBinaryFile) {
+            fileName = state.pendingBinaryFile.name;
+            fileSize = state.pendingBinaryFile.sizeLabel;
+            filePath = `files/${id}/${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          } else if (prevTool && prevTool.filePath) {
+            filePath = prevTool.filePath;
+          }
+        }
+
         const newTool = {
           id,
           name,
-          icon: document.getElementById('field-icon').value.trim() || '🛠️',
+          icon: document.getElementById('field-icon').value.trim() || (type === 'file' ? '📦' : '🛠️'),
           color: document.getElementById('field-color').value || '#6366f1',
           category: document.getElementById('field-category').value,
           version: document.getElementById('field-version').value.trim() || 'v1.0',
           type,
           visibility: document.getElementById('field-visibility').value,
           description: document.getElementById('field-desc').value.trim(),
+          guide: document.getElementById('field-file-guide').value.trim(),
           filePath,
+          fileName,
+          fileSize,
           url: type === 'link' ? url : '',
           openNewTab: document.getElementById('field-open-newtab').checked,
           updatedAt: new Date().toISOString()
@@ -2165,6 +2256,12 @@
         btnSave.disabled = true;
 
         try {
+          if (type === 'file' && state.pendingBinaryFile) {
+            if (!state.config.token) throw new Error('Cần gắn GitHub Token để tải file nhị phân (.zip/.ps1/...) lên GitHub.');
+            statusEl.textContent = `Đang đẩy ${fileName} lên GitHub...`;
+            await ghPutFileRawBase64(filePath, state.pendingBinaryFile.base64, `Upload tool file: ${fileName} (${newTool.version})`);
+          }
+
           const idx = state.tools.findIndex(t => t.id === id);
           if (idx >= 0) state.tools[idx] = newTool;
           else state.tools.unshift(newTool);
@@ -2223,7 +2320,7 @@
 
         if (state.config.token) {
           try {
-            if (tool.type === 'html' && tool.filePath) await ghDeleteFile(tool.filePath, `Delete tool: ${tool.name}`);
+            if ((tool.type === 'html' || tool.type === 'file') && tool.filePath) await ghDeleteFile(tool.filePath, `Delete tool: ${tool.name}`);
             await pushCatalogToGitHub(`Remove tool: ${tool.name}`);
             showToast(`Đã xóa "${tool.name}" khỏi GitHub.`, 'success');
           } catch (err) {
@@ -2365,7 +2462,11 @@
         toggleMobileSidebar(false);
       });
 
-      document.getElementById('search-input').addEventListener('input', (e) => {
+      const searchInputEl = document.getElementById('search-input');
+      ['focus', 'mousedown', 'touchstart'].forEach(ev => {
+        searchInputEl.addEventListener(ev, () => searchInputEl.removeAttribute('readonly'));
+      });
+      searchInputEl.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         renderToolsGrid();
       });
@@ -2627,6 +2728,39 @@
         reader.readAsText(file);
       }
       document.getElementById('field-html-file').addEventListener('change', (e) => { loadUploadedHtmlFile(e.target.files[0]); e.target.value = ''; });
+
+      function loadBinaryToolFile(file) {
+        if (!file) return;
+        if (file.size > 24 * 1024 * 1024) {
+          showToast('File vượt quá giới hạn 24 MB của GitHub API.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+          const sizeLabel = file.size >= 1024 * 1024
+            ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+            : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+          state.pendingBinaryFile = { name: file.name, sizeLabel, base64: b64 };
+          document.getElementById('binary-file-info').textContent = `Đã chọn: ${file.name} (${sizeLabel})`;
+          const nameInput = document.getElementById('field-name');
+          if (!nameInput.value.trim()) {
+            nameInput.value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+          }
+          if (document.getElementById('field-icon').value === '🛠️') {
+            document.getElementById('field-icon').value = '📦';
+          }
+          showToast(`Đã nạp file "${file.name}" (${sizeLabel}).`, 'success');
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('field-binary-file').addEventListener('change', (e) => { loadBinaryToolFile(e.target.files[0]); e.target.value = ''; });
+      const binDrop = document.getElementById('dropzone-binary-file');
+      binDrop.addEventListener('dragover', (e) => { e.preventDefault(); binDrop.classList.add('border-violet-600'); });
+      binDrop.addEventListener('dragleave', () => binDrop.classList.remove('border-violet-600'));
+      binDrop.addEventListener('drop', (e) => { e.preventDefault(); binDrop.classList.remove('border-violet-600'); if (e.dataTransfer.files[0]) loadBinaryToolFile(e.dataTransfer.files[0]); });
       const dropzone = document.getElementById('dropzone-html');
       dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-indigo-500'); });
       dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-indigo-500'));
