@@ -1,6 +1,8 @@
 {
-  "updatedAt": "2026-12-11T03:07:59.919Z",
+  "updatedAt": "2026-12-11T03:11:50.982Z",
   "updatedBy": "ngocduy200199@gmail.com",
+  "latestSystemVersion": "v2.5 Pro",
+  "systemReleases": [],
   "theme": {
     "preset": "indigo-light",
     "accent": "#4f46e5",
@@ -13,7 +15,20 @@
     "brandEmoji": "",
     "brandLogoData": "",
     "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796958269619",
-    "bgLoginUrl": ""
+    "bgLoginUrl": "",
+    "bgSizeMode": "contain",
+    "bgScale": 71,
+    "bgPosition": "right center",
+    "bgBlur": 0,
+    "bgBrightness": 66,
+    "fontFamily": "Inter",
+    "fontScale": 100,
+    "headingWeight": 800,
+    "logoSize": 64,
+    "cardIconSize": 48,
+    "customTextEnable": false,
+    "customTextColor": "#f8fafc",
+    "customMutedColor": "#94a3b8"
   },
   "allowedUsers": [],
   "tools": [
