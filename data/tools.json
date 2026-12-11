@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:35:26.671Z",
+  "updatedAt": "2026-12-11T03:41:06.279Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v26.12.11",
   "systemReleases": [
@@ -21,12 +21,13 @@
     "siteTitle": "DuyTools",
     "siteSubtitle": "Không gian công cụ cá nhân & quản trị đồng bộ",
     "brandEmoji": "",
-    "brandLogoData": "",
+    "brandLogoUrl": "",
+    "adminAvatarUrl": "",
     "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796958911207",
     "bgLoginUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-login.jpg?t=1796959158230",
     "bgSizeMode": "contain",
     "bgScale": 85,
-    "bgPosition": "right center",
+    "bgPosition": "center center",
     "bgBlur": 0,
     "bgBrightness": 66,
     "fontFamily": "Inter",
