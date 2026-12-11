@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duytools-v3.2.1';
+const CACHE_NAME = 'duytools-v3.3.0';
 const CORE_ASSETS = ['./', './index.html', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -10,9 +10,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -26,14 +26,33 @@ self.addEventListener('fetch', (event) => {
 
   // Always fresh manifest & data/tools.json
   if (url.pathname.endsWith('manifest.json') || url.pathname.endsWith('data/tools.json')) {
-    event.respondWith(fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request)));
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
     return;
   }
 
-  // Stale-While-Revalidate for app shell
+  // Network-First for HTML navigation / index.html so OTA updates appear on first reload
+  const isNav = event.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  if (isNav) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.ok && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy).catch(() => {}));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html', { ignoreSearch: true }).then((r) => r || caches.match('./', { ignoreSearch: true })))
+    );
+    return;
+  }
+
+  // Stale-While-Revalidate for static icons & shell assets
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.match(event.request).then((cached) => {
+      cache.match(event.request, { ignoreSearch: true }).then((cached) => {
         const netPromise = fetch(event.request)
           .then((res) => {
             if (res && res.ok && res.type === 'basic') {
