@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:07:07.635Z",
+  "updatedAt": "2026-12-11T03:07:59.919Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "theme": {
     "preset": "indigo-light",
@@ -19,7 +19,7 @@
   "tools": [
     {
       "id": "mo-phong-thf",
-      "name": "mo phong thf",
+      "name": "Mô phỏng thf",
       "icon": "🛠️",
       "color": "#4f46e5",
       "category": "HTML Tool",
@@ -30,7 +30,7 @@
       "filePath": "tools/mo-phong-thf.html",
       "url": "",
       "openNewTab": false,
-      "updatedAt": "2026-12-11T03:07:04.657Z"
+      "updatedAt": "2026-12-11T03:07:57.109Z"
     },
     {
       "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
