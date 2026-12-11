@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:16:20.665Z",
+  "updatedAt": "2026-12-11T03:17:20.732Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v2.5 Pro",
   "systemReleases": [],
@@ -15,7 +15,7 @@
     "brandEmoji": "",
     "brandLogoData": "",
     "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796958911207",
-    "bgLoginUrl": "",
+    "bgLoginUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-login.jpg?t=1796959040729",
     "bgSizeMode": "contain",
     "bgScale": 85,
     "bgPosition": "right center",
