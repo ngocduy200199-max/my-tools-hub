@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:04:29.622Z",
+  "updatedAt": "2026-12-11T03:07:07.635Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "theme": {
     "preset": "indigo-light",
@@ -17,6 +17,21 @@
   },
   "allowedUsers": [],
   "tools": [
+    {
+      "id": "mo-phong-thf",
+      "name": "mo phong thf",
+      "icon": "🛠️",
+      "color": "#4f46e5",
+      "category": "HTML Tool",
+      "version": "v1.0",
+      "type": "html",
+      "visibility": "authorized",
+      "description": "",
+      "filePath": "tools/mo-phong-thf.html",
+      "url": "",
+      "openNewTab": false,
+      "updatedAt": "2026-12-11T03:07:04.657Z"
+    },
     {
       "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
       "name": "Excel Diff & Audit — Công cụ So sánh & Phân tích Dữ liệu Excel",
