@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T08:44:54.461Z",
+  "updatedAt": "2026-12-11T08:46:22.169Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.4.1 Pro",
   "systemReleases": [
@@ -161,17 +161,42 @@
     {
       "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
       "name": "Excel Diff & Audit — Công cụ So sánh & Phân tích Dữ liệu Excel",
-      "icon": "🛠️",
-      "color": "#4f46e5",
+      "icon": "📅",
+      "color": "#c44ce6",
       "category": "HTML Tool",
-      "version": "v1.0",
+      "version": "v1.1",
+      "versionNote": "",
       "type": "html",
       "visibility": "authorized",
+      "allowedEmails": [],
       "description": "",
-      "filePath": "tools/excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li.html",
+      "guide": "",
+      "filePath": "tools/excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li__v1-1.html",
+      "fileName": "",
+      "fileSize": "",
       "url": "",
       "openNewTab": false,
-      "updatedAt": "2026-12-11T02:37:18.924Z"
+      "versions": [
+        {
+          "version": "v1.1",
+          "note": "Cập nhật mới",
+          "filePath": "tools/excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li__v1-1.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-11T08:46:22.142Z"
+        },
+        {
+          "version": "v1.0",
+          "note": "Phiên bản trước",
+          "filePath": "tools/excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-11T02:37:18.924Z"
+        }
+      ],
+      "updatedAt": "2026-12-11T08:46:22.142Z"
     }
   ]
 }
