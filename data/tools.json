@@ -1,8 +1,15 @@
 {
-  "updatedAt": "2026-12-11T06:11:53.572Z",
+  "updatedAt": "2026-12-11T06:12:12.872Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.3.1 Pro",
   "systemReleases": [
+    {
+      "version": "v3.3.1 Pro",
+      "note": "Cập nhật 7 file từ ZIP",
+      "filesCount": 7,
+      "updatedAt": "2026-12-11T06:12:12.872Z",
+      "updatedBy": "ngocduy200199@gmail.com"
+    },
     {
       "version": "v3.3.1 Pro",
       "note": "Cập nhật 7 file từ ZIP",
