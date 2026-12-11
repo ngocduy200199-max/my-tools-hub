@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:23:50.827Z",
+  "updatedAt": "2026-12-11T09:25:52.208Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.7.0 Pro",
   "systemReleases": [
@@ -96,6 +96,10 @@
     "customMutedColor": "#94a3b8"
   },
   "allowedUsers": [],
+  "categories": [
+    "THF_Tools",
+    "ERP_Tools"
+  ],
   "tools": [
     {
       "id": "erp-table-exporter-nopython-v3-3",
@@ -133,7 +137,7 @@
       "name": "Mô phỏng THF",
       "icon": "🤖",
       "color": "#4f46e5",
-      "category": "HTML Tool",
+      "category": "THF_Tools",
       "version": "v1.3",
       "versionNote": "",
       "type": "html",
