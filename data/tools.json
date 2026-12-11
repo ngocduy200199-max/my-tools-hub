@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-11T03:16:00.285Z",
+  "updatedAt": "2026-12-11T03:16:08.665Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v2.5 Pro",
   "systemReleases": [],
   "theme": {
-    "preset": "royal-violet",
-    "accent": "#a855f7",
+    "preset": "midnight",
+    "accent": "#6366f1",
     "layout": "grid-3",
-    "blur": 13,
+    "blur": 8,
     "overlay": 55,
     "showStats": true,
     "siteTitle": "DuyTools",
