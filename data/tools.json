@@ -1,8 +1,15 @@
 {
-  "updatedAt": "2026-12-11T04:35:19.878Z",
+  "updatedAt": "2026-12-11T04:39:51.052Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v26.12.11",
   "systemReleases": [
+    {
+      "version": "v26.12.11",
+      "note": "Cập nhật 5 file từ ZIP",
+      "filesCount": 5,
+      "updatedAt": "2026-12-11T04:39:51.052Z",
+      "updatedBy": "ngocduy200199@gmail.com"
+    },
     {
       "version": "v26.12.11",
       "note": "Cập nhật 5 file từ ZIP",
