@@ -1,0 +1,51 @@
+{
+  "updatedAt": "2026-12-11T02:26:45.045Z",
+  "updatedBy": "ngocduy200199@gmail.com",
+  "theme": {
+    "preset": "indigo-light",
+    "accent": "#4f46e5",
+    "layout": "grid-3",
+    "blur": 16,
+    "overlay": 55,
+    "showStats": true,
+    "siteTitle": "DuyTools",
+    "siteSubtitle": "Không gian công cụ cá nhân & quản trị đồng bộ",
+    "brandEmoji": "",
+    "brandLogoData": "",
+    "bgAppUrl": "",
+    "bgLoginUrl": ""
+  },
+  "allowedUsers": [],
+  "tools": [
+    {
+      "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
+      "name": "Excel Diff & Audit — Công cụ So sánh & Phân tích Dữ liệu Excel",
+      "icon": "🛠️",
+      "color": "#4f46e5",
+      "category": "HTML Tool",
+      "version": "v1.0",
+      "type": "html",
+      "visibility": "authorized",
+      "description": "",
+      "filePath": "tools/excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li.html",
+      "url": "",
+      "openNewTab": false,
+      "updatedAt": "2026-12-11T02:26:42.859Z"
+    },
+    {
+      "id": "quy-doi-don-vi-co-khi",
+      "name": "Quy đổi Đơn vị Kỹ thuật",
+      "icon": "⚙️",
+      "color": "#6366f1",
+      "category": "Công việc / CAD",
+      "version": "v1.0",
+      "type": "html",
+      "visibility": "authorized",
+      "description": "Tool mẫu đổi nhanh mm/inch, kW/HP, Bar/PSI, kg/lb. Admin có thể sửa code HTML trực tiếp hoặc xóa.",
+      "filePath": "tools/quy-doi-don-vi-co-khi.html",
+      "url": "",
+      "openNewTab": false,
+      "updatedAt": "2026-12-10T09:00:00Z"
+    }
+  ]
+}
