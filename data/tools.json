@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T07:32:10.491Z",
+  "updatedAt": "2026-12-11T08:02:23.027Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.3.1 Pro",
   "systemReleases": [
@@ -44,10 +44,10 @@
     "bgPosition": "center center",
     "bgBlur": 0,
     "bgBrightness": 66,
-    "fontFamily": "Inter",
-    "fontScale": 100,
+    "fontFamily": "Be Vietnam Pro",
+    "fontScale": 120,
     "headingWeight": 800,
-    "logoSize": 74,
+    "logoSize": 96,
     "cardIconSize": 48,
     "customTextEnable": false,
     "customTextColor": "#f8fafc",
