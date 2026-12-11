@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T08:02:23.027Z",
+  "updatedAt": "2026-12-11T08:02:50.378Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.3.1 Pro",
   "systemReleases": [
@@ -45,7 +45,7 @@
     "bgBlur": 0,
     "bgBrightness": 66,
     "fontFamily": "Be Vietnam Pro",
-    "fontScale": 120,
+    "fontScale": 99,
     "headingWeight": 800,
     "logoSize": 96,
     "cardIconSize": 48,
