@@ -1,8 +1,16 @@
 {
-  "updatedAt": "2026-12-11T03:19:18.233Z",
+  "updatedAt": "2026-12-11T03:35:26.671Z",
   "updatedBy": "ngocduy200199@gmail.com",
-  "latestSystemVersion": "v2.5 Pro",
-  "systemReleases": [],
+  "latestSystemVersion": "v26.12.11",
+  "systemReleases": [
+    {
+      "version": "v26.12.11",
+      "note": "Cập nhật 5 file từ gói ZIP",
+      "filesCount": 5,
+      "updatedAt": "2026-12-11T03:35:26.671Z",
+      "updatedBy": "ngocduy200199@gmail.com"
+    }
+  ],
   "theme": {
     "preset": "midnight",
     "accent": "#6366f1",
