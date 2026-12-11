@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:57:23.207Z",
+  "updatedAt": "2026-12-11T03:57:57.183Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v26.12.11",
   "systemReleases": [
@@ -46,7 +46,7 @@
       "name": "ERP Table Exporter NoPython v3.3",
       "icon": "📦",
       "color": "#6366f1",
-      "category": "HTML Tool",
+      "category": "Công việc / CAD",
       "version": "v1.0",
       "versionNote": "",
       "type": "file",
@@ -62,15 +62,15 @@
       "versions": [
         {
           "version": "v1.0",
-          "note": "Phát hành lần đầu",
+          "note": "Cập nhật mới",
           "filePath": "files/erp-table-exporter-nopython-v3-3/v1-0_ERP_Table_Exporter_NoPython_v3.3.zip",
           "fileName": "ERP_Table_Exporter_NoPython_v3.3.zip",
           "fileSize": "18 KB",
           "url": "",
-          "uploadedAt": "2026-12-11T03:57:20.903Z"
+          "uploadedAt": "2026-12-11T03:57:57.183Z"
         }
       ],
-      "updatedAt": "2026-12-11T03:57:20.903Z"
+      "updatedAt": "2026-12-11T03:57:57.183Z"
     },
     {
       "id": "mo-phong-thf",
