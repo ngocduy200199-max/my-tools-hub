@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duytools-v2.2';
+const CACHE_NAME = 'duytools-v2.5';
 const CORE_ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
