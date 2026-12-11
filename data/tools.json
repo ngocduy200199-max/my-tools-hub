@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T03:41:06.279Z",
+  "updatedAt": "2026-12-11T03:56:10.481Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v26.12.11",
   "systemReleases": [
@@ -48,13 +48,29 @@
       "color": "#4f46e5",
       "category": "HTML Tool",
       "version": "v1.0",
+      "versionNote": "",
       "type": "html",
       "visibility": "authorized",
+      "allowedEmails": [],
       "description": "",
-      "filePath": "tools/mo-phong-thf.html",
+      "guide": "",
+      "filePath": "tools/mo-phong-thf__v1-0.html",
+      "fileName": "",
+      "fileSize": "",
       "url": "",
       "openNewTab": false,
-      "updatedAt": "2026-12-11T03:07:57.109Z"
+      "versions": [
+        {
+          "version": "v1.0",
+          "note": "Cập nhật mới",
+          "filePath": "tools/mo-phong-thf__v1-0.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-11T03:56:07.304Z"
+        }
+      ],
+      "updatedAt": "2026-12-11T03:56:07.304Z"
     },
     {
       "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
