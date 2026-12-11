@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T08:47:25.473Z",
+  "updatedAt": "2026-12-11T08:52:53.360Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.4.1 Pro",
   "systemReleases": [
@@ -51,11 +51,11 @@
     "brandEmoji": "",
     "brandLogoUrl": "",
     "adminAvatarUrl": "",
-    "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796978845472",
+    "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796979173359",
     "bgLoginUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-login.jpg?t=1796959158230",
     "bgSizeMode": "contain",
     "bgScale": 85,
-    "bgPosition": "center center",
+    "bgPosition": "right center",
     "bgBlur": 0,
     "bgBrightness": 66,
     "fontFamily": "Be Vietnam Pro",
