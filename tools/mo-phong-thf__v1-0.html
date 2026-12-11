@@ -1101,21 +1101,36 @@ window.THF_API = {
   }
 };
 
+function isFullThfAppCode(code) {
+  const s = String(code || '');
+  return s.includes('new THREE.WebGLRenderer') || s.includes('window.THF_API =') || s.includes('function loadSavedCustomEquipment');
+}
+
+let _loadingCustomEquip = false;
 function installEquipmentFromHtml(filename, htmlText, save = true) {
+  if (_loadingCustomEquip && save === false) return { ok: false, isEquipment: false, error: 'recursion_blocked' };
+  if (isFullThfAppCode(htmlText)) {
+    if (save) toast('Tệp này là toàn bộ ứng dụng Mô Phỏng THF, không phải module thiết bị riêng lẻ! Hãy cập nhật qua DuyTools Admin.', 4500);
+    return { ok: false, isEquipment: false, error: 'full_app_rejected' };
+  }
   const registeredBefore = new Set(Object.keys(EQUIP_DEFS));
   // Extract <script> blocks from the HTML file
   const scriptRe = /<script[^>]*>([\s\S]*?)<\/script>/gi;
   let match, ranEquipScript = false;
   while ((match = scriptRe.exec(htmlText)) !== null) {
     const body = match[1];
+    if (isFullThfAppCode(body)) continue;
     if (body.includes('THF_API.registerEquipment') || body.includes('registerEquipment(')) {
       try {
+        _loadingCustomEquip = true;
         const fn = new Function('THF_API', 'THREE', 'MAT', body);
         fn(window.THF_API, THREE, MAT);
         ranEquipScript = true;
       } catch (err) {
         toast('Lỗi mã thiết bị HTML: ' + err.message, 4000);
         return { ok: false, isEquipment: true, error: err.message };
+      } finally {
+        _loadingCustomEquip = false;
       }
     }
   }
@@ -1139,7 +1154,15 @@ function installEquipmentFromHtml(filename, htmlText, save = true) {
 }
 
 function loadSavedCustomEquipment() {
-  customEquipModules = safeLSGet('thf_custom_equip_v1', []);
+  if (window.__THF_EQUIP_LOADED__) return;
+  window.__THF_EQUIP_LOADED__ = true;
+  const raw = safeLSGet('thf_custom_equip_v1', []);
+  const list = Array.isArray(raw) ? raw : [];
+  const clean = list.filter(mod => mod && mod.code && !isFullThfAppCode(mod.code));
+  if (clean.length !== list.length) {
+    safeLSSet('thf_custom_equip_v1', clean);
+  }
+  customEquipModules = clean;
   customEquipModules.forEach(mod => {
     installEquipmentFromHtml(mod.filename, mod.code, false);
   });
@@ -4146,7 +4169,9 @@ window.addEventListener('resize', () => {
 loadConfig();
 loadSavedTemplatesList();
 loadSavedCustomEquipment();
-if (!restoreSavedConfiguration()) loadPreset('bun');
+let _restored = false;
+try { _restored = restoreSavedConfiguration(); } catch (e) { console.warn('Workspace restore failed, loading default preset:', e); }
+if (!_restored) loadPreset('bun');
 // Auto-bypass auth gate in local/iframe preview ONLY if no Google Client ID is set yet?
 // Keep auth gate clean, OR let users click "Mở ngay" — actually let's show the full 3D scene behind a crisp modal or let preview open directly if inside sandboxed iframe with no client ID so visual render is immediately rich!
 enterApp({ email: appCfg.adminEmail, name: 'DuyTools', isAdmin: true });
