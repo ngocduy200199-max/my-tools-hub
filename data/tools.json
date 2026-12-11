@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T02:37:22.436Z",
+  "updatedAt": "2026-12-11T03:04:29.622Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "theme": {
     "preset": "indigo-light",
@@ -12,7 +12,7 @@
     "siteSubtitle": "Không gian công cụ cá nhân & quản trị đồng bộ",
     "brandEmoji": "",
     "brandLogoData": "",
-    "bgAppUrl": "",
+    "bgAppUrl": "https://raw.githubusercontent.com/ngocduy200199-max/my-tools-hub/main/assets/bg-app.jpg?t=1796958269619",
     "bgLoginUrl": ""
   },
   "allowedUsers": [],
