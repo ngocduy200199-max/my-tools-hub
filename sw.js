@@ -1,5 +1,5 @@
-const CACHE_NAME = 'duytools-v3.0';
-const CORE_ASSETS = ['./', './index.html'];
+const CACHE_NAME = 'duytools-v3.1';
+const CORE_ASSETS = ['./', './index.html', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -20,17 +20,27 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith('manifest.json')) {
-    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+
+  // Always fresh manifest & data/tools.json
+  if (url.pathname.endsWith('manifest.json') || url.pathname.endsWith('data/tools.json')) {
+    event.respondWith(fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request)));
     return;
   }
+
+  // Stale-While-Revalidate for app shell & static assets (instant Windows PWA open)
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-        return res;
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const netPromise = fetch(event.request)
+          .then((res) => {
+            if (res && res.ok && res.type === 'basic') {
+              cache.put(event.request, res.clone()).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || netPromise;
       })
-      .catch(() => caches.match(event.request))
+    )
   );
 });
