@@ -1,41 +1,13 @@
 {
-  "updatedAt": "2026-12-11T04:39:51.052Z",
+  "updatedAt": "2026-12-11T04:50:00.445Z",
   "updatedBy": "ngocduy200199@gmail.com",
-  "latestSystemVersion": "v26.12.11",
+  "latestSystemVersion": "v3.3.0 Pro",
   "systemReleases": [
     {
-      "version": "v26.12.11",
-      "note": "Cập nhật 5 file từ ZIP",
-      "filesCount": 5,
-      "updatedAt": "2026-12-11T04:39:51.052Z",
-      "updatedBy": "ngocduy200199@gmail.com"
-    },
-    {
-      "version": "v26.12.11",
-      "note": "Cập nhật 5 file từ ZIP",
-      "filesCount": 5,
-      "updatedAt": "2026-12-11T04:35:19.878Z",
-      "updatedBy": "ngocduy200199@gmail.com"
-    },
-    {
-      "version": "v26.12.11",
-      "note": "Cập nhật 5 file từ ZIP",
-      "filesCount": 5,
-      "updatedAt": "2026-12-11T04:25:11.195Z",
-      "updatedBy": "ngocduy200199@gmail.com"
-    },
-    {
-      "version": "v26.12.11",
-      "note": "Cập nhật 5 file từ ZIP",
-      "filesCount": 5,
-      "updatedAt": "2026-12-11T04:10:43.672Z",
-      "updatedBy": "ngocduy200199@gmail.com"
-    },
-    {
-      "version": "v26.12.11",
-      "note": "Cập nhật 5 file từ gói ZIP",
-      "filesCount": 5,
-      "updatedAt": "2026-12-11T03:35:26.671Z",
+      "version": "v3.3.0 Pro",
+      "note": "Chuẩn hóa & dọn sạch lịch sử hệ thống",
+      "filesCount": 6,
+      "updatedAt": "2026-12-11T04:50:00.444Z",
       "updatedBy": "ngocduy200199@gmail.com"
     }
   ],
@@ -145,21 +117,6 @@
       "url": "",
       "openNewTab": false,
       "updatedAt": "2026-12-11T02:37:18.924Z"
-    },
-    {
-      "id": "quy-doi-don-vi-co-khi",
-      "name": "Quy đổi Đơn vị Kỹ thuật",
-      "icon": "⚙️",
-      "color": "#6366f1",
-      "category": "Công việc / CAD",
-      "version": "v1.0",
-      "type": "html",
-      "visibility": "authorized",
-      "description": "Tool mẫu đổi nhanh mm/inch, kW/HP, Bar/PSI, kg/lb. Admin có thể sửa code HTML trực tiếp hoặc xóa.",
-      "filePath": "tools/quy-doi-don-vi-co-khi.html",
-      "url": "",
-      "openNewTab": false,
-      "updatedAt": "2026-12-10T09:00:00Z"
     }
   ]
 }
