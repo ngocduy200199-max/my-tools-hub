@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T08:35:46.393Z",
+  "updatedAt": "2026-12-11T08:39:01.974Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.4.0 Pro",
   "systemReleases": [
@@ -95,23 +95,32 @@
     },
     {
       "id": "mo-phong-thf",
-      "name": "Mô phỏng thf",
-      "icon": "🛠️",
+      "name": "Mô phỏng THF",
+      "icon": "🤖",
       "color": "#4f46e5",
       "category": "HTML Tool",
-      "version": "v1.2",
+      "version": "v1.3",
       "versionNote": "",
       "type": "html",
       "visibility": "authorized",
       "allowedEmails": [],
       "description": "",
       "guide": "",
-      "filePath": "tools/mo-phong-thf__v1-2.html",
+      "filePath": "tools/mo-phong-thf__v1-3.html",
       "fileName": "",
       "fileSize": "",
       "url": "",
       "openNewTab": false,
       "versions": [
+        {
+          "version": "v1.3",
+          "note": "Cập nhật mới",
+          "filePath": "tools/mo-phong-thf__v1-3.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-11T08:39:01.943Z"
+        },
         {
           "version": "v1.2",
           "note": "Cập nhật mới",
@@ -140,7 +149,7 @@
           "uploadedAt": "2026-12-11T05:57:33.583Z"
         }
       ],
-      "updatedAt": "2026-12-11T07:32:07.064Z"
+      "updatedAt": "2026-12-11T08:39:01.943Z"
     },
     {
       "id": "excel-diff-audit-cong-cu-so-sanh-phan-tich-du-li",
