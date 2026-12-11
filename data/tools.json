@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:12:51.614Z",
+  "updatedAt": "2026-12-11T09:16:24.869Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.6.0 Pro",
   "systemReleases": [
@@ -95,7 +95,7 @@
       "name": "ERP Table Exporter NoPython v3.3",
       "icon": "📦",
       "color": "#6366f1",
-      "category": "Công việc / CAD",
+      "category": "ERP_Tools",
       "version": "v1.0",
       "versionNote": "",
       "type": "file",
@@ -184,7 +184,7 @@
       "name": "Excel Diff & Audit — Công cụ So sánh & Phân tích Dữ liệu Excel",
       "icon": "📅",
       "color": "#c44ce6",
-      "category": "HTML Tool",
+      "category": "ERP_Tools",
       "version": "v1.1",
       "versionNote": "",
       "type": "html",
