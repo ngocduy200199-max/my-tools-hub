@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-11T03:15:11.210Z",
+  "updatedAt": "2026-12-11T03:16:00.285Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v2.5 Pro",
   "systemReleases": [],
   "theme": {
-    "preset": "indigo-light",
+    "preset": "royal-violet",
     "accent": "#a855f7",
     "layout": "grid-3",
     "blur": 13,
