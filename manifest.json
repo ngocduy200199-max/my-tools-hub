@@ -1,12 +1,14 @@
 {
-  "name": "DuyTools",
-  "short_name": "DuyTools",
-  "description": "Không gian công cụ cá nhân & quản trị đồng bộ",
+  "name": "Duy Tools",
+  "short_name": "Duy Tools",
+  "description": "Cổng công cụ HTML cá nhân & quản trị trực tiếp đồng bộ GitHub.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#090d1a",
   "theme_color": "#4f46e5",
+  "lang": "vi",
   "icons": [
     {
       "src": "./icon-192.png",
