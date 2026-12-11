@@ -531,30 +531,6 @@ input[type="range"] {
 (() => {
 'use strict';
 
-function showBootRecovery(title, detail) {
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0b1120;color:#f1f5f9;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif';
-  el.innerHTML = `<div style="max-width:460px;width:100%;background:#0f172a;border:1px solid rgba(148,163,184,0.25);border-radius:16px;padding:24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5)">
-    <div style="font-size:36px;margin-bottom:10px">⚠️</div>
-    <h2 style="margin:0 0 8px;font-size:17px;font-weight:700">${title}</h2>
-    <p style="margin:0 0 18px;font-size:13px;color:#94a3b8;line-height:1.55">${detail}</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <button id="thf-rec-reload" style="padding:9px 16px;border-radius:10px;border:0;background:#0ea5e9;color:#fff;font-weight:600;font-size:13px;cursor:pointer">Tải lại trang</button>
-      <button id="thf-rec-reset" style="padding:9px 16px;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#fca5a5;font-weight:600;font-size:13px;cursor:pointer">Đặt lại dữ liệu cục bộ</button>
-    </div>
-  </div>`;
-  document.body.appendChild(el);
-  document.getElementById('thf-rec-reload').onclick = () => location.reload();
-  document.getElementById('thf-rec-reset').onclick = () => {
-    ['thf_custom_equip_v1','thf_saved_workspace_v1','thf_plugins_v1'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
-    location.reload();
-  };
-}
-if (typeof THREE === 'undefined') {
-  showBootRecovery('Không tải được thư viện 3D (Three.js)', 'Kiểm tra kết nối mạng hoặc bấm Tải lại để nạp lại thư viện 3D từ CDN.');
-  return;
-}
-
 /* ============================================================
    1. CONFIG, AUTH (GOOGLE OAUTH2) & PERSISTENT STATE
    ============================================================ */
@@ -677,23 +653,7 @@ scene.fog = new THREE.FogExp2(0x0b1120, 0.0085);
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
 camera.position.set(14, 10, 16);
 
-let renderer = null;
-const _webglOpts = [
-  { antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' },
-  { antialias: false, preserveDrawingBuffer: false, powerPreference: 'default' },
-  { antialias: false, failIfMajorPerformanceCaveat: false }
-];
-for (const _opt of _webglOpts) {
-  try { renderer = new THREE.WebGLRenderer(_opt); break; } catch (_e) { console.warn('WebGL fallback:', _e); }
-}
-if (!renderer) {
-  showBootRecovery('Trình duyệt tạm hết bộ nhớ đồ họa WebGL', 'Hãy đóng bớt tab hoặc khởi động lại Chrome rồi mở lại Mô Phỏng THF.');
-  return;
-}
-renderer.domElement.addEventListener('webglcontextlost', (ev) => {
-  ev.preventDefault();
-  console.warn('WebGL context lost — waiting for restore');
-}, false);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
@@ -712,7 +672,15 @@ if (THREE.OrbitControls) {
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
   controls.minDistance = 2;
   controls.maxDistance = 85;
+  controls.screenSpacePanning = true;
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.PAN,
+    RIGHT: THREE.MOUSE.PAN
+  };
   controls.target.set(0, 1.2, 0);
+  renderer.domElement.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+  renderer.domElement.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 } else {
   controls = { target: new THREE.Vector3(0, 1.2, 0), enabled: true, update() { camera.lookAt(this.target); } };
 }
@@ -938,9 +906,9 @@ const MAT = {
   portIn: new THREE.MeshBasicMaterial({ color: 0x22c55e }),
   portOut: new THREE.MeshBasicMaterial({ color: 0xf97316 }),
   fanGrille: new THREE.MeshStandardMaterial({ map: TEX.fanGrille, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, metalness: 0.7, roughness: 0.3 }),
-  bunStrand: new THREE.MeshStandardMaterial({ map: TEX.noodleBun, color: 0xfffef5, roughness: 0.62, metalness: 0.02 }),
+  bunStrand: new THREE.MeshStandardMaterial({ map: TEX.noodleBun, color: 0xffffff, emissive: 0x2a2a2a, roughness: 0.48, metalness: 0.0 }),
   miStrand: new THREE.MeshStandardMaterial({ map: TEX.noodleMi, color: 0xfde047, roughness: 0.55, metalness: 0.04 }),
-  phoStrand: new THREE.MeshStandardMaterial({ map: TEX.noodlePho, color: 0xfffdf5, roughness: 0.52, metalness: 0.03 }),
+  phoStrand: new THREE.MeshStandardMaterial({ map: TEX.noodlePho, color: 0xffffff, emissive: 0x2a2a2a, roughness: 0.45, metalness: 0.0 }),
   packFoil: new THREE.MeshStandardMaterial({ map: TEX.packFoil, roughness: 0.24, metalness: 0.45 }),
   flourRaw: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.92, metalness: 0.0 }),
   spilledMat: new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.75, metalness: 0.05 }),
@@ -1095,8 +1063,8 @@ const EQUIP_DEFS = {
     defaults: { length: 0.95, width: 1.25, height: 2.35, dropHeight: 0.82, extrudeSpeed: 0.85, productMode: 'bun', autoExtendLegs: true }
   },
   portion_cutter: {
-    name: 'Bộ Dao Cắt Định Lượng', ico: '✂️', desc: 'Liệu rơi từ trên xuống · Trục dao-thớt',
-    defaults: { length: 1.85, width: 0.85, height: 0.85, cutterWidth: 250, cutLength: 160, cutWidth: 120, cutHeight: 45, bladeRpm: 45, speed: 0.85, coverMode: 'glass' }
+    name: 'Bộ Dao Cắt Định Lượng', ico: '✂️', desc: 'Khung rời / gắn trực tiếp lên băng tải',
+    defaults: { height: 0.88, cutterWidth: 250, straddleWidth: 0.7, cutLength: 160, cutWidth: 120, cutHeight: 45, bladeRpm: 45, coverMode: 'glass', mountMode: 'floor', autoExtendLegs: true }
   },
   sheeter_cutter: {
     name: 'Máy cán & cắt sợi', ico: '🍜', desc: 'Cán lá + tạo sóng sợi',
@@ -1141,36 +1109,21 @@ window.THF_API = {
   }
 };
 
-function isFullThfAppCode(code) {
-  const s = String(code || '');
-  return s.includes('new THREE.WebGLRenderer') || s.includes('window.THF_API =') || s.includes('function loadSavedCustomEquipment') || s.includes('function showBootRecovery');
-}
-
-let _loadingCustomEquip = false;
 function installEquipmentFromHtml(filename, htmlText, save = true) {
-  if (_loadingCustomEquip && save === false) return { ok: false, isEquipment: false, error: 'recursion_blocked' };
-  if (isFullThfAppCode(htmlText)) {
-    if (save) toast('Tệp này là toàn bộ ứng dụng Mô Phỏng THF, không phải module thiết bị riêng lẻ! Hãy cập nhật qua DuyTools Admin.', 4500);
-    return { ok: false, isEquipment: false, error: 'full_app_rejected' };
-  }
   const registeredBefore = new Set(Object.keys(EQUIP_DEFS));
   // Extract <script> blocks from the HTML file
   const scriptRe = /<script[^>]*>([\s\S]*?)<\/script>/gi;
   let match, ranEquipScript = false;
   while ((match = scriptRe.exec(htmlText)) !== null) {
     const body = match[1];
-    if (isFullThfAppCode(body)) continue;
     if (body.includes('THF_API.registerEquipment') || body.includes('registerEquipment(')) {
       try {
-        _loadingCustomEquip = true;
         const fn = new Function('THF_API', 'THREE', 'MAT', body);
         fn(window.THF_API, THREE, MAT);
         ranEquipScript = true;
       } catch (err) {
         toast('Lỗi mã thiết bị HTML: ' + err.message, 4000);
         return { ok: false, isEquipment: true, error: err.message };
-      } finally {
-        _loadingCustomEquip = false;
       }
     }
   }
@@ -1194,15 +1147,7 @@ function installEquipmentFromHtml(filename, htmlText, save = true) {
 }
 
 function loadSavedCustomEquipment() {
-  if (window.__THF_EQUIP_LOADED__) return;
-  window.__THF_EQUIP_LOADED__ = true;
-  const raw = safeLSGet('thf_custom_equip_v1', []);
-  const list = Array.isArray(raw) ? raw : [];
-  const clean = list.filter(mod => mod && mod.code && !isFullThfAppCode(mod.code));
-  if (clean.length !== list.length) {
-    safeLSSet('thf_custom_equip_v1', clean);
-  }
-  customEquipModules = clean;
+  customEquipModules = safeLSGet('thf_custom_equip_v1', []);
   customEquipModules.forEach(mod => {
     installEquipmentFromHtml(mod.filename, mod.code, false);
   });
@@ -1987,52 +1932,67 @@ function buildMachineMesh(m) {
     outLocal.set(0, dropY + 0.04, dieZ);
   }
   else if (m.type === 'portion_cutter') {
-    // TOP-DOWN VERTICAL FEED Rotary Portion Cutter (SUHU / Thiên Hương PDF):
-    // Continuous noodle ribbon feeds INTO THE TOP CHUTE -> drops vertically between Trục Thớt Ø63 & Trục Dao Ø57 ->
-    // gets sliced into exact segments -> lands on lower outfeed conveyor belt (+X)!
-    const L = p.length || 1.85, H = p.height || 0.85;
+    // Standalone Rotary Portion Cutter (SUHU / Thiên Hương PDF) — NO built-in conveyor!
+    // Supports 2 automatic frame modes:
+    //   1) 'floor': Independent 4-leg SUS304 portal frame standing on floor (clear pass-through below)
+    //   2) 'conveyor': Auto-adapted straddling saddle-bridge frame bolted directly onto an existing conveyor's side rails!
+    const H = p.height || 0.88; // Clearance height / target conveyor belt elevation
     const cw = Math.max(0.2, Math.min(0.85, (p.cutterWidth || 250) / 1000)); // Khổ bộ dao (mm -> m)
-    const W = Math.max(p.width || 0.85, cw + 0.36);
+    const spanW = Math.max(cw + 0.24, p.straddleWidth || 0.7);
+    const isMounted = p.mountMode === 'conveyor';
+    const mountY = H + 0.36; // Elevation of twin roller centerlines above belt/pass-through
 
-    // 1. Lower SUS304 Outfeed Conveyor Frame (catches cut segments underneath the cutter & carries them out along +X)
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(L, 0.036, Math.max(cw + 0.08, W * 0.62)), MAT.beltWhite);
-    belt.position.set(0, H, 0); belt.receiveShadow = true; belt.castShadow = true;
-    for (const s of [-1, 1]) {
-      const side = new THREE.Mesh(new THREE.BoxGeometry(L, 0.13, 0.03), MAT.inox);
-      side.position.set(0, H - 0.06, s * (W * 0.44)); side.castShadow = true;
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(L - 0.08, 0.032, 0.014), MAT.yellow);
-      rail.position.set(0, H + 0.055, s * (cw / 2 + 0.045));
-      grp.add(side, rail);
-    }
-    grp.add(belt);
-    addLegs(grp, [-L / 2 + 0.18, 0, L / 2 - 0.18], [-W * 0.42, W * 0.42], H - 0.1);
-
-    // 2. Elevated SUS304 Support Gantry Frame holding the Rotary Cutter Head ABOVE the outfeed belt
-    const headX = -L * 0.22; // Positioned near infeed end so cut pieces travel out along outfeed belt!
-    const mountY = H + 0.42; // Clear drop space underneath rollers for vertical cutting!
-    for (const sx of [headX - 0.18, headX + 0.18]) {
-      for (const sz of [-(cw / 2 + 0.11), (cw / 2 + 0.11)]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.56, 0.045), MAT.inox);
-        post.position.set(sx, H + 0.24, sz); post.castShadow = true;
-        grp.add(post);
+    // 1. Adaptive SUS304 Frame (Floor Portal Frame OR Conveyor Straddle Saddle Bridge!)
+    const frameHalfZ = spanW / 2 + 0.04;
+    if (isMounted) {
+      // Bolted saddle clamping brackets straddling the existing conveyor's left & right side frames (NO floor legs!)
+      for (const s of [-1, 1]) {
+        const zLeg = s * frameHalfZ;
+        // Side clamping plate bolting onto conveyor C-channel
+        const clampPlate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.032), MAT.inoxDark);
+        clampPlate.position.set(0, H - 0.05, zLeg); clampPlate.castShadow = true;
+        // Dual vertical bridge uprights rising from clamp plate to cutter head rails
+        for (const sx of [-0.18, 0.18]) {
+          const up = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.38, 0.045), MAT.inox);
+          up.position.set(sx, H + 0.15, zLeg); up.castShadow = true;
+          grp.add(up);
+        }
+        // Horizontal longitudinal bridge rail
+        const hRail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.045, 0.05), MAT.inoxDark);
+        hRail.position.set(0, mountY - 0.095, zLeg);
+        grp.add(clampPlate, hRail);
+      }
+      // Cross-beams tying left & right bridge uprights to the cutter bearing blocks
+      for (const sx of [-0.18, 0.18]) {
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, spanW + 0.12), MAT.inox);
+        cross.position.set(sx, mountY - 0.095, 0);
+        grp.add(cross);
+      }
+    } else {
+      // Independent 4-leg SUS304 Portal Frame standing on the factory floor (open underneath for any conveyor or bin!)
+      addLegs(grp, [-0.22, 0.22], [-frameHalfZ, frameHalfZ], mountY - 0.08);
+      for (const s of [-1, 1]) {
+        const zLeg = s * frameHalfZ;
+        const railM = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.048, 0.052), MAT.inoxDark);
+        railM.position.set(0, mountY - 0.095, zLeg);
+        grp.add(railM);
+      }
+      for (const sx of [-0.22, 0.22]) {
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, spanW + 0.12), MAT.inox);
+        cross.position.set(sx, mountY - 0.095, 0);
+        grp.add(cross);
       }
     }
-    // Horizontal mounting rails under the bearing blocks
-    for (const sz of [-(cw / 2 + 0.08), (cw / 2 + 0.08)]) {
-      const railM = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.06), MAT.inoxDark);
-      railM.position.set(headX, mountY - 0.095, sz);
-      grp.add(railM);
-    }
 
-    // 3. Exact PDF Twin-Roller Rotary Cutter Assembly (Trục Thớt Ø63 + Trục Dao Ø57 + T27/T23 Gears + Z22 Sprocket)
+    // 2. Exact PDF Twin-Roller Rotary Cutter Assembly (Trục Thớt Ø63 + Trục Dao Ø57 + T27/T23 Gears + Z22 Sprocket)
     const cutterGrp = new THREE.Group();
-    cutterGrp.position.set(headX, mountY, 0);
+    cutterGrp.position.set(0, mountY, 0);
 
     const rAnvil = 0.052;  // Item 1: Trục Thớt Ø63 SS304
     const rCutter = 0.048; // Item 2: Trục Dao Ø57 SS304
     const xAnvil = -0.055;
     const xCutter = 0.055;
-    const blkW = 0.045;    // Item 5 & 6: Gối bên trái & phải
+    const blkW = 0.045;
     const blkX = 0.24;
     const blkH = 0.15;
 
@@ -2046,7 +2006,7 @@ function buildMachineMesh(m) {
       cutterGrp.add(blk, seal1, seal2);
     }
 
-    // Item 3 (3× Gông Tròn) & Item 4 (Gông Vuông) + Item 9 (Lá Cạo Thau) + Item 10 (Nẹp Lá Cạo)
+    // Item 3 (3× Gông Tròn) + Item 4 (Gông Vuông) + Item 9 (Lá Cạo Thau) + Item 10 (Nẹp Lá Cạo)
     const rodGeo = new THREE.CylinderGeometry(0.011, 0.011, cw + blkW * 2 + 0.04, 10);
     rodGeo.rotateX(Math.PI / 2);
     for (const [rx, ry] of [[-0.09, 0.055], [0.09, 0.055], [0.09, -0.055]]) {
@@ -2094,48 +2054,47 @@ function buildMachineMesh(m) {
     animParts.push({ mesh: anvilGrp, axis: 'z', mult: omega }, { mesh: knifeGrp, axis: 'z', mult: -omega * (27 / 23) });
     grp.add(cutterGrp);
 
-    // 4. Top Stainless Guide Infeed Chute (Phễu dẫn liệu từ trên xuống vào đúng khe giữa Trục Thớt & Trục Dao!)
-    const chuteY = mountY + 0.24;
-    const chuteBack = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.28, cw + 0.04), MAT.inoxBright);
-    chuteBack.position.set(headX + 0.12, chuteY, 0); chuteBack.rotation.z = 0.22;
-    const chuteFront = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.28, cw + 0.04), MAT.inoxBright);
-    chuteFront.position.set(headX - 0.12, chuteY, 0); chuteFront.rotation.z = -0.22;
+    // 3. Top Stainless Guide Infeed Chute (Liệu rơi thẳng từ trên xuống khe dao)
+    const chuteY = mountY + 0.23;
+    const chuteBack = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, cw + 0.04), MAT.inoxBright);
+    chuteBack.position.set(0.11, chuteY, 0); chuteBack.rotation.z = 0.22;
+    const chuteFront = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, cw + 0.04), MAT.inoxBright);
+    chuteFront.position.set(-0.11, chuteY, 0); chuteFront.rotation.z = -0.22;
     for (const s of [-1, 1]) {
-      const cSide = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.018), MAT.inox);
-      cSide.position.set(headX, chuteY, s * (cw / 2 + 0.02));
+      const cSide = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.018), MAT.inox);
+      cSide.position.set(0, chuteY, s * (cw / 2 + 0.02));
       grp.add(cSide);
     }
     grp.add(chuteBack, chuteFront);
 
-    // 5. Protective Safety Cover (Bao che khung Inox + Mica trong suốt + Hộp che bánh răng bên phải)
+    // 4. Open-Top Protective Safety Cover + Right Gear Guard
     if (p.coverMode !== 'open') {
       const covMat = p.coverMode === 'inox' ? MAT.inox : MAT.glass;
-      // Open-top protective acrylic walls (4 sides, NO solid top plate blocking the vertical chute!)
-      const gH = 0.42, gW = cw + 0.2, gX = 0.46;
+      const gH = 0.36, gW = cw + 0.18, gX = 0.44;
       for (const s of [-1, 1]) {
         const wSide = new THREE.Mesh(new THREE.BoxGeometry(gX, gH, 0.016), covMat);
-        wSide.position.set(headX, mountY - 0.02, s * (gW / 2));
+        wSide.position.set(0, mountY, s * (gW / 2));
         const wEnd = new THREE.Mesh(new THREE.BoxGeometry(0.016, gH, gW), covMat);
-        wEnd.position.set(headX + s * (gX / 2), mountY - 0.02, 0);
-        // Perimeter hazard trim strips (leaving center completely open!)
-        const hSide = new THREE.Mesh(new THREE.BoxGeometry(gX + 0.02, 0.032, 0.028), MAT.hazard);
-        hSide.position.set(headX, mountY + 0.19, s * (gW / 2));
-        const hEnd = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, gW + 0.02), MAT.hazard);
-        hEnd.position.set(headX + s * (gX / 2), mountY + 0.19, 0);
+        wEnd.position.set(s * (gX / 2), mountY, 0);
+        const hSide = new THREE.Mesh(new THREE.BoxGeometry(gX + 0.02, 0.03, 0.026), MAT.hazard);
+        hSide.position.set(0, mountY + 0.18, s * (gW / 2));
+        const hEnd = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.03, gW + 0.02), MAT.hazard);
+        hEnd.position.set(s * (gX / 2), mountY + 0.18, 0);
         grp.add(wSide, wEnd, hSide, hEnd);
       }
-      const gearGuard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.16), p.coverMode === 'inox' ? MAT.inoxDark : MAT.glass);
-      gearGuard.position.set(headX + 0.02, mountY, cw / 2 + blkW + 0.068);
+      const gearGuard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.15), p.coverMode === 'inox' ? MAT.inoxDark : MAT.glass);
+      gearGuard.position.set(0.02, mountY, cw / 2 + blkW + 0.068);
       grp.add(gearGuard);
     }
 
-    addGearMotor(grp, headX + 0.12, H - 0.28, cw / 2 + 0.18, 0);
-    addControlCabinet(grp, L * 0.22, H + 0.28, W * 0.56, 0, true);
+    // Side drive gearmotor mounted onto frame + compact HMI box on side post
+    addGearMotor(grp, 0.08, mountY - 0.18, frameHalfZ + 0.14, 0, 90);
+    addControlCabinet(grp, 0, mountY + 0.08, -(frameHalfZ + 0.16), Math.PI, true);
 
-    m._cutterHead = { x: headX, y: mountY, topY: chuteY + 0.14, cw };
-    // IN port is at the TOP CHUTE (material feeds from above!), OUT port is at the lower outfeed belt (+X)!
-    inLocal.set(headX - 0.06, chuteY + 0.14, 0);
-    outLocal.set(L / 2, H + 0.04, 0);
+    m._cutterHead = { x: 0, y: mountY, topY: chuteY + 0.14, cw, beltH: H };
+    // IN port = top chute; OUT port = bottom discharge right under the twin rollers!
+    inLocal.set(0, chuteY + 0.14, 0);
+    outLocal.set(0, H + 0.04, 0);
   }
   else if (m.type === 'sheeter_cutter') {
     const L = p.length || 2.4, W = p.width || 1.0, H = p.height || 1.25;
@@ -2400,7 +2359,8 @@ function addMachine(type, opts = {}) {
     pos: opts.pos ? { ...opts.pos } : { x: 0, y: 0, z: 0 },
     rotY: opts.rotY || 0,
     params: { ...(def.defaults || {}), ...(opts.params || {}) },
-    customGeo: opts.customGeo || null
+    customGeo: opts.customGeo || null,
+    snapPivot: opts.snapPivot ? { ...opts.snapPivot } : null
   };
   const grp = buildMachineMesh(m);
   machinesGroup.add(grp);
@@ -2470,15 +2430,76 @@ function snapMachineToTarget(targetId) {
   const drop = (prev.type === 'hopper' || prev.type === 'screw_feeder') ? 0.12 : 0.0;
   const currInWorld = getWorldPort(curr, 'in');
   const delta = targetPos.clone().sub(currInWorld);
-  curr.pos.x = +(curr.pos.x + delta.x).toFixed(2);
-  curr.pos.z = +(curr.pos.z + delta.z).toFixed(2);
-  curr.pos.y = Math.max(0, +(curr.pos.y + delta.y - drop).toFixed(2));
+  curr.pos.x = +(curr.pos.x + delta.x).toFixed(3);
+  curr.pos.z = +(curr.pos.z + delta.z).toFixed(3);
+  curr.pos.y = Math.max(0, +(curr.pos.y + delta.y - drop).toFixed(3));
   curr.group.position.set(curr.pos.x, curr.pos.y, curr.pos.z);
+  // Lock rotation pivot to the exact attachment point so rotating keeps the joint fixed!
+  curr.snapPivot = {
+    targetId: prev.id,
+    targetName: prev.name,
+    port: 'in',
+    anchorX: +targetPos.x.toFixed(4),
+    anchorZ: +targetPos.z.toFixed(4)
+  };
   if (curr.params.autoExtendLegs !== false) rebuildMachine(curr);
   updateSelectionHighlight();
   renderRightDock();
   requestShadowUpdate();
-  toast(`Đã gắn nối "${curr.name}" vào đầu ra của "${prev.name}"!`);
+  toast(`Đã gắn nối "${curr.name}" vào đầu ra của "${prev.name}" (tâm xoay khóa tại khớp gắn)!`);
+}
+
+function rotateMachine(m, newRotDeg) {
+  if (!m || !m.group) return;
+  const normalized = ((Math.round(newRotDeg) % 360) + 360) % 360;
+  m.rotY = normalized;
+  m.group.rotation.y = m.rotY * Math.PI / 180;
+  if (m.snapPivot && m.inLocal) {
+    const anchorAfter = getWorldPort(m, m.snapPivot.port || 'in');
+    const dx = m.snapPivot.anchorX - anchorAfter.x;
+    const dz = m.snapPivot.anchorZ - anchorAfter.z;
+    m.pos.x = +(m.pos.x + dx).toFixed(3);
+    m.pos.z = +(m.pos.z + dz).toFixed(3);
+    m.group.position.set(m.pos.x, m.pos.y, m.pos.z);
+    const elX = document.getElementById('pX');
+    const elZ = document.getElementById('pZ');
+    if (elX) elX.value = m.pos.x;
+    if (elZ) elZ.value = m.pos.z;
+  }
+}
+
+function mountCutterOnConveyor(convId) {
+  const cutter = machines.find(m => m.id === selectedId);
+  const conv = machines.find(m => m.id === convId);
+  if (!cutter || cutter.type !== 'portion_cutter' || !conv) {
+    toast('Hãy chọn Bộ Dao Cắt Định Lượng và chọn một băng tải để gắn lên.');
+    return;
+  }
+  // Automatically align cutter onto the conveyor's infeed zone, match width & belt height, and switch to Straddle Bridge Frame!
+  const convW = conv.params.width || 0.7;
+  const convH = conv.params.height || 0.85;
+  const convL = conv.params.length || 3.0;
+  const yawRad = (conv.rotY || 0) * Math.PI / 180;
+  const dirX = Math.cos(yawRad), dirZ = -Math.sin(yawRad);
+  // Position cutter ~28% along the conveyor from its infeed end so cut pieces travel out along the remaining belt!
+  const offset = -convL * 0.28;
+  cutter.pos.x = +(conv.pos.x + dirX * offset).toFixed(2);
+  cutter.pos.z = +(conv.pos.z + dirZ * offset).toFixed(2);
+  cutter.pos.y = conv.pos.y || 0;
+  cutter.rotY = conv.rotY || 0;
+  cutter.params.mountMode = 'conveyor';
+  cutter.params.straddleWidth = +convW.toFixed(2);
+  cutter.params.height = +convH.toFixed(2);
+  cutter.snapPivot = {
+    targetId: conv.id,
+    targetName: conv.name,
+    port: 'in',
+    anchorX: +cutter.pos.x.toFixed(4),
+    anchorZ: +cutter.pos.z.toFixed(4)
+  };
+  rebuildMachine(cutter);
+  renderRightDock();
+  toast(`Đã gắn khung cầu "${cutter.name}" trực tiếp lên "${conv.name}" (rộng ${(convW*1000).toFixed(0)} mm)!`);
 }
 
 function snapSelectedToPrevious() {
@@ -2557,6 +2578,126 @@ Object.values(prodMeshes).forEach(im => {
   scene.add(im);
 });
 
+// Dynamic Continuous 3D Flowing Ribbon Streams (for uncut Bún & Phở before portion_cutter!)
+const ribbonGroup = new THREE.Group();
+scene.add(ribbonGroup);
+const ribbonMeshes = {}; // key: streamId -> { mesh, geo, mat }
+
+function getOrCreateRibbonMesh(streamId, isPho) {
+  if (!ribbonMeshes[streamId]) {
+    const geo = new THREE.BufferGeometry();
+    const mat = new THREE.MeshStandardMaterial({
+      map: isPho ? TEX.noodlePho : TEX.noodleBun,
+      color: 0xffffff,
+      emissive: 0x333333,
+      roughness: 0.45,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    ribbonGroup.add(mesh);
+    ribbonMeshes[streamId] = { mesh, geo, mat, isPho };
+  }
+  return ribbonMeshes[streamId];
+}
+
+function clearAllRibbons() {
+  for (const k of Object.keys(ribbonMeshes)) {
+    ribbonGroup.remove(ribbonMeshes[k].mesh);
+    ribbonMeshes[k].geo.dispose();
+    ribbonMeshes[k].mat.dispose();
+    delete ribbonMeshes[k];
+  }
+}
+
+function updateContinuousRibbons() {
+  // Group all active UNCUT stream particles (!pt.isCut && !pt.onFloor) by streamId
+  const streams = new Map();
+  for (let i = 0; i < particles.length; i++) {
+    const pt = particles[i];
+    if (pt.isCut || pt.onFloor || !pt.streamId) continue;
+    if (!streams.has(pt.streamId)) streams.set(pt.streamId, []);
+    streams.get(pt.streamId).push(pt);
+  }
+  // Hide unused ribbons
+  for (const [sid, rec] of Object.entries(ribbonMeshes)) {
+    if (!streams.has(+sid)) rec.mesh.visible = false;
+  }
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const altUp = new THREE.Vector3(1, 0, 0);
+  const halfW = 0.085, thick = 0.028;
+
+  for (const [sid, list] of streams.entries()) {
+    list.sort((a, b) => a.seq - b.seq);
+    const rec = getOrCreateRibbonMesh(sid, list[0].stage === 'pho');
+    if (list.length < 2) { rec.mesh.visible = false; continue; }
+    rec.mesh.visible = true;
+
+    const verts = [];
+    const uvs = [];
+    const indices = [];
+    let vCount = 0;
+    let accumLen = 0;
+
+    // Build smooth continuous 3D extruded rectangular-ribbon tube (top, bottom, left, right faces)
+    // Break strip cleanly if two nodes are far apart (> 0.9m)
+    let runStart = 0;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i].pos;
+      const isBreak = (i > runStart) && (p.distanceTo(list[i - 1].pos) > 0.9);
+      if (isBreak) { runStart = i; }
+
+      // Compute smooth tangent along stream
+      const pPrev = (i > runStart) ? list[i - 1].pos : p;
+      const pNext = (i + 1 < list.length && list[i + 1].pos.distanceTo(p) <= 0.9) ? list[i + 1].pos : p;
+      const tan = new THREE.Vector3().subVectors(pNext, pPrev);
+      if (tan.lengthSq() < 1e-6) tan.set(1, 0, 0);
+      else tan.normalize();
+
+      // Side vector perpendicular to tangent & world up
+      const refUp = Math.abs(tan.y) > 0.92 ? altUp : upVec;
+      const side = new THREE.Vector3().crossVectors(tan, refUp).normalize();
+      const norm = new THREE.Vector3().crossVectors(side, tan).normalize();
+
+      if (i > runStart) accumLen += p.distanceTo(list[i - 1].pos);
+      const vCoord = accumLen * 2.2;
+
+      // 4 cross-section corners: Top-Left(0), Top-Right(1), Bot-Right(2), Bot-Left(3)
+      const tl = p.clone().addScaledVector(side, -halfW).addScaledVector(norm, thick * 0.6);
+      const tr = p.clone().addScaledVector(side,  halfW).addScaledVector(norm, thick * 0.6);
+      const br = p.clone().addScaledVector(side,  halfW).addScaledVector(norm, -thick * 0.4);
+      const bl = p.clone().addScaledVector(side, -halfW).addScaledVector(norm, -thick * 0.4);
+
+      verts.push(tl.x, tl.y, tl.z, tr.x, tr.y, tr.z, br.x, br.y, br.z, bl.x, bl.y, bl.z);
+      uvs.push(0, vCoord, 1, vCoord, 1, vCoord, 0, vCoord);
+
+      if (i > runStart) {
+        const a = vCount - 4, b = vCount;
+        // Top face
+        indices.push(a, a+1, b+1, a, b+1, b);
+        // Right side
+        indices.push(a+1, a+2, b+2, a+1, b+2, b+1);
+        // Bottom face
+        indices.push(a+2, a+3, b+3, a+2, b+3, b+2);
+        // Left side
+        indices.push(a+3, a, b, a+3, b, b+3);
+      }
+      vCount += 4;
+    }
+
+    rec.geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    rec.geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    rec.geo.setIndex(indices);
+    // Delete old normal buffer so Three.js r128 reallocates to match new vertex count (prevents black ribbon!)
+    rec.geo.deleteAttribute('normal');
+    rec.geo.computeVertexNormals();
+    rec.geo.computeBoundingSphere();
+  }
+}
+
 let particles = []; // { pos:Vec3, vel:Vec3, stage, age, onFloor, sx, sy, sz }
 let simStats = { produced: 0, spilled: 0, spawnAcc: 0 };
 const dummyObj = new THREE.Object3D();
@@ -2566,6 +2707,7 @@ function resetSimulation() {
   particles = [];
   simStats = { produced: 0, spilled: 0, spawnAcc: 0 };
   Object.values(prodMeshes).forEach(im => im.count = 0);
+  clearAllRibbons();
   document.getElementById('kpiItems').textContent = '0';
 }
 
@@ -2596,14 +2738,17 @@ function stepPhysics(dt) {
       ex._extAcc -= 1;
       ex.group.updateMatrixWorld(true);
       const pPos = ex._dieExit.clone().applyMatrix4(ex.group.matrixWorld);
+      ex._seq = (ex._seq || 0) + 1;
       particles.push({
         pos: pPos.clone(),
         vel: new THREE.Vector3(0, -0.25, 0),
         stage: ex.params.productMode === 'pho' ? 'pho' : 'bun',
-        isCut: false, // Unbroken continuous ribbon until sliced by portion_cutter!
+        streamId: ex.id,
+        seq: ex._seq,
+        isCut: false, // Rendered as ONE seamless 3D flowing ribbon until sliced by portion_cutter!
         age: 0,
         onFloor: false,
-        sx: 2.35, sy: 0.62, sz: 1.25
+        sx: 1, sy: 1, sz: 1
       });
     }
   }
@@ -2707,24 +2852,20 @@ function stepPhysics(dt) {
       }
       else if (m.type === 'portion_cutter' && m._cutterHead) {
         const ch = m._cutterHead;
-        const L = p.length || 1.85, W = Math.max(p.width || 0.85, ch.cw + 0.36);
-        // Zone A: Top Chute -> Vertical Drop through Twin Rollers (Trục Thớt & Trục Dao)
-        if (Math.abs(lp.x - ch.x) <= 0.36 && Math.abs(lp.z) <= ch.cw / 2 + 0.22 && lp.y > p.height + 0.08 && lp.y <= ch.topY + 0.45) {
-          // Funnel smoothly into roller nip & drop vertically under gravity!
-          lp.x += (ch.x - lp.x) * 0.22;
+        // Vertical top-down cutting zone: continuous ribbon drops into top chute -> sliced at blade -> falls cleanly onto conveyor below!
+        if (Math.abs(lp.x - ch.x) <= 0.36 && Math.abs(lp.z) <= ch.cw / 2 + 0.24 && lp.y > ch.beltH + 0.12 && lp.y <= ch.topY + 0.45) {
+          lp.x += (ch.x - lp.x) * 0.24;
           lp.z *= 0.88;
-          lp.y -= Math.max(0.85, spd * 1.35) * stepDt;
-          // Once passing the blade elevation (ch.y), slice continuous ribbon into cleanly spaced discrete segments!
+          lp.y -= Math.max(0.95, (p.bladeRpm || 45) * 0.028) * stepDt;
           if (lp.y <= ch.y && !pt.isCut) {
             m._cutCounter = (m._cutCounter || 0) + 1;
-            const keepEvery = Math.max(2, Math.round((p.cutLength || 160) / 55));
+            const keepEvery = Math.max(2, Math.round((p.cutLength || 160) / 50));
             if (m._cutCounter % keepEvery !== 0) {
-              // Merge intermediate overlap-filler segment cleanly into the cut piece
               particles.splice(i, 1);
               supported = true;
               break;
             }
-            pt.isCut = true;
+            pt.isCut = true; // Detaches from continuous ribbon -> becomes discrete cut portion!
             pt.sx = (p.cutLength || 160) / 160;
             pt.sz = (p.cutWidth || 120) / 120;
             pt.sy = (p.cutHeight || 45) / 45;
@@ -2732,24 +2873,7 @@ function stepPhysics(dt) {
           }
           pt.pos.copy(lp.applyMatrix4(m.group.matrixWorld));
           const dir = getWorldOutDir(m);
-          pt.vel.set(dir.x * 0.05, -1.2, dir.z * 0.05);
-          supported = true;
-          break;
-        }
-        // Zone B: Lower Outfeed Belt carrying cut segments along +X
-        if (lp.x >= ch.x - 0.18 && lp.x <= L / 2 + 0.08 && Math.abs(lp.z) <= W / 2 + 0.06 && lp.y >= p.height - 0.14 && lp.y <= p.height + 0.22) {
-          lp.y = p.height + 0.06;
-          lp.z *= 0.92;
-          if (!pt.isCut) {
-            pt.isCut = true;
-            pt.sx = (p.cutLength || 160) / 160;
-            pt.sz = (p.cutWidth || 120) / 120;
-            pt.sy = (p.cutHeight || 45) / 45;
-          }
-          pt.pos.copy(lp.applyMatrix4(m.group.matrixWorld));
-          const dir = getWorldOutDir(m);
-          pt.vel.copy(dir).multiplyScalar(spd * 1.15);
-          pt.pos.addScaledVector(pt.vel, stepDt);
+          pt.vel.set(dir.x * 0.05, -1.25, dir.z * 0.05);
           supported = true;
           break;
         }
@@ -2799,9 +2923,11 @@ function stepPhysics(dt) {
   }
 
   // Update 5 detailed product InstancedMeshes
+  updateContinuousRibbons();
   const counts = { raw: 0, mi: 0, bun: 0, pho: 0, packed: 0, spilled: 0 };
   for (let i = 0; i < particles.length; i++) {
     const pt = particles[i];
+    if (!pt.isCut && !pt.onFloor && pt.streamId) continue; // Rendered as 1 seamless flowing 3D ribbon!
     const key = prodMeshes[pt.stage] ? pt.stage : 'mi';
     const idx = counts[key]++;
     if (idx >= MAX_P) continue;
@@ -2905,11 +3031,13 @@ function loadPreset(key) {
     // Inclined conveyor lifting the unbroken bún ribbon up to the TOP CHUTE of the Rotary Portion Cutter!
     let m = addMachine('conveyor_incline', { name: 'Băng tải nâng liệu lên dao cắt', params: { length: 2.6, width: 0.55, height: 0.8, angle: 22, speed: 0.85, beltType: 'blue' }, autoSelect: false });
     selectMachine(m.id); snapSelectedToPrevious();
-    // Top-down Rotary Portion Cutter (inLocal is at top chute -> auto-mates right under inclined conveyor output!)
-    const cut = addMachine('portion_cutter', { name: 'Bộ Dao Cắt Định Lượng 250', params: { cutterWidth: 250, cutLength: 160, cutWidth: 120, cutHeight: 45, height: 0.85, coverMode: 'glass' }, autoSelect: false });
-    selectMachine(cut.id); snapSelectedToPrevious();
-    // Keep cutter legs seated on floor Y=0 while top chute catches material from inclined belt
-    cut.pos.y = 0; cut.group.position.y = 0;
+    // Outfeed flat conveyor underneath the cutter catching sliced segments!
+    const outConv = addMachine('conveyor_flat', { name: 'Băng tải nhận bún sau cắt', pos: { x: -1.8, y: 0, z: -0.23 }, params: { length: 2.6, width: 0.65, height: 0.85, beltType: 'white', speed: 0.9 }, autoSelect: false });
+    // Standalone Rotary Portion Cutter mounted directly onto outConv using auto-adapted Straddle Bridge Frame!
+    const cut = addMachine('portion_cutter', { name: 'Bộ Dao Cắt Định Lượng 250', params: { cutterWidth: 250, cutLength: 160, cutWidth: 120, cutHeight: 45, height: 0.85, coverMode: 'glass', mountMode: 'conveyor' }, autoSelect: false });
+    selectMachine(cut.id);
+    mountCutterOnConveyor(outConv.id);
+    selectMachine(outConv.id);
     m = addMachine('cooling_tunnel', { name: 'Hầm thổi ráo / làm mát', params: { length: 3.0 }, autoSelect: false });
     selectMachine(m.id); snapSelectedToPrevious();
     m = addMachine('packager', { name: 'Máy đóng gói Bún', autoSelect: false });
@@ -3038,6 +3166,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     const snap = 0.1; // 100 mm floor grid snap
     draggingMachine.pos.x = Math.round((planeHit.x + dragOffset.x) / snap) * snap;
     draggingMachine.pos.z = Math.round((planeHit.z + dragOffset.z) / snap) * snap;
+    draggingMachine.snapPivot = null;
     draggingMachine.group.position.set(draggingMachine.pos.x, draggingMachine.pos.y, draggingMachine.pos.z);
     updateSelectionHighlight();
   }
@@ -3057,8 +3186,7 @@ window.addEventListener('keydown', (e) => {
   const m = machines.find(x => x.id === selectedId);
   if (!m) return;
   if (e.key === 'r' || e.key === 'R') {
-    m.rotY = (m.rotY + 90) % 360;
-    m.group.rotation.y = m.rotY * Math.PI / 180;
+    rotateMachine(m, (m.rotY + 90) % 360);
     updateSelectionHighlight(); renderRightDock(); requestShadowUpdate();
   } else if (e.key === 'Delete') {
     deleteMachine(m.id);
@@ -3330,7 +3458,7 @@ function captureCurrentFactoryData(name) {
     floor: { ...floorCfg },
     sim: { gravity: simCfg.gravity, spawnRate: simCfg.spawnRate, timeScale: simCfg.timeScale, restitution: simCfg.restitution },
     machines: machines.filter(m => m.type !== 'external_3d').map(m => ({
-      type: m.type, name: m.name, pos: { ...m.pos }, rotY: m.rotY, params: { ...m.params }
+      type: m.type, name: m.name, pos: { ...m.pos }, rotY: m.rotY, params: { ...m.params }, snapPivot: m.snapPivot ? { ...m.snapPivot } : null
     }))
   };
 }
@@ -3399,7 +3527,7 @@ function saveFullConfiguration() {
     floor: { ...floorCfg },
     sim: { gravity: simCfg.gravity, spawnRate: simCfg.spawnRate, timeScale: simCfg.timeScale, restitution: simCfg.restitution },
     machines: machines.filter(m => m.type !== 'external_3d').map(m => ({
-      type: m.type, name: m.name, pos: { ...m.pos }, rotY: m.rotY, params: { ...m.params }
+      type: m.type, name: m.name, pos: { ...m.pos }, rotY: m.rotY, params: { ...m.params }, snapPivot: m.snapPivot ? { ...m.snapPivot } : null
     }))
   };
   safeLSSet('thf_saved_workspace_v1', snapshot);
@@ -3453,7 +3581,7 @@ function saveProjectJSON() {
     floor: floorCfg,
     sim: { gravity: simCfg.gravity, spawnRate: simCfg.spawnRate, timeScale: simCfg.timeScale },
     machines: machines.filter(m => m.type !== 'external_3d').map(m => ({
-      type: m.type, name: m.name, pos: m.pos, rotY: m.rotY, params: m.params
+      type: m.type, name: m.name, pos: m.pos, rotY: m.rotY, params: m.params, snapPivot: m.snapPivot || null
     }))
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -3607,6 +3735,10 @@ function renderRightDock() {
         <div class="field"><label>Z (m)</label><input type="number" step="0.1" id="pZ" value="${m.pos.z}"></div>
       </div>
       <div class="field"><label>Góc xoay Y <b>${m.rotY}°</b></label><input type="range" id="pRot" min="0" max="355" step="5" value="${m.rotY}"></div>
+      ${m.snapPivot ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);padding:5px 8px;border-radius:7px;color:var(--accent)">
+        <span>📌 Tâm xoay: Khớp gắn (${m.snapPivot.targetName || 'đã gắn'})</span>
+        <button class="btn sm sec" id="btnUnlockPivot" style="padding:2px 6px;font-size:10.5px">Tách</button>
+      </div>` : ''}
       <div class="field">
         <label>Chọn máy đích để gắn đầu Vào → đầu Ra</label>
         <div style="display:flex;gap:6px">
@@ -3650,6 +3782,7 @@ function renderRightDock() {
     addNum('rpm', 'Tốc độ trục vít (RPM)', 10, 120, 5);
     addNum('dropHeight', 'Cao độ mặt băng hứng dưới (m)', 0.35, 1.5, 0.05);
     addNum('cutterWidth', 'Khổ bộ dao cắt (mm)', 200, 800, 50);
+    addNum('straddleWidth', 'Bề rộng khung bắc ngang (m)', 0.4, 1.4, 0.05);
     addNum('cutLength', 'Chiều dài cắt định lượng (mm)', 80, 340, 10);
     addNum('cutWidth', 'Chiều rộng vắt cắt (mm)', 60, 220, 10);
     addNum('cutHeight', 'Độ dày vắt cắt (mm)', 20, 90, 5);
@@ -3685,6 +3818,20 @@ function renderRightDock() {
         <option value="-1" ${p.dir<0?'selected':''}>Rẽ trái (-90°)</option>
       </select></div>`;
     }
+    if (p.mountMode !== undefined) {
+      const convList = machines.filter(x => x.type.startsWith('conveyor_'));
+      pHtml += `<div class="field"><label>Kiểu khung Bộ Dao Cắt</label><select data-psel="mountMode">
+        <option value="floor" ${p.mountMode==='floor'?'selected':''}>Khung đứng độc lập (đặt sàn)</option>
+        <option value="conveyor" ${p.mountMode==='conveyor'?'selected':''}>Khung cầu kẹp trực tiếp lên băng tải</option>
+      </select></div>`;
+      if (convList.length) {
+        pHtml += `<div class="field"><label>Gắn nhanh dao cắt lên băng tải có sẵn</label>
+          <div style="display:flex;gap:6px">
+            <select id="selMountConv" style="flex:1">${convList.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select>
+            <button class="btn sm" id="btnMountOnConv">🔧 Gắn lên</button>
+          </div></div>`;
+      }
+    }
     if (p.coverMode !== undefined) {
       pHtml += `<div class="field"><label>Bao che bộ dao cắt</label><select data-psel="coverMode">
         <option value="glass" ${p.coverMode==='glass'?'selected':''}>Bao che Mica trong suốt (nhìn thấy dao & bánh răng)</option>
@@ -3713,16 +3860,22 @@ function renderRightDock() {
       document.getElementById(id).addEventListener('change', e => {
         const ax = ['x','y','z'][i];
         m.pos[ax] = parseFloat(e.target.value) || 0;
+        if (ax === 'x' || ax === 'z') m.snapPivot = null;
         m.group.position.set(m.pos.x, m.pos.y, m.pos.z);
         if (ax === 'y' && m.params.autoExtendLegs !== false) rebuildMachine(m);
         updateSelectionHighlight(); requestShadowUpdate();
       });
     });
     document.getElementById('pRot').addEventListener('input', e => {
-      m.rotY = +e.target.value;
-      m.group.rotation.y = m.rotY * Math.PI / 180;
+      rotateMachine(m, +e.target.value);
       e.target.previousElementSibling.querySelector('b').textContent = m.rotY + '°';
       updateSelectionHighlight(); requestShadowUpdate();
+    });
+    const btnUnlockPivot = document.getElementById('btnUnlockPivot');
+    if (btnUnlockPivot) btnUnlockPivot.addEventListener('click', () => {
+      m.snapPivot = null;
+      renderRightDock();
+      toast('Đã tách khớp — xoay theo tâm thiết bị.');
     });
     document.getElementById('btnFloorSeat').addEventListener('click', () => {
       m.pos.y = 0; m.group.position.y = 0; rebuildMachine(m); renderRightDock(); requestShadowUpdate();
@@ -3742,6 +3895,11 @@ function renderRightDock() {
         pos: { x: +(m.pos.x + 1.5).toFixed(2), y: m.pos.y, z: +(m.pos.z + 1.2).toFixed(2) },
         rotY: m.rotY, params: { ...m.params }, customGeo: m.customGeo
       });
+    });
+    const btnMountC = document.getElementById('btnMountOnConv');
+    if (btnMountC) btnMountC.addEventListener('click', () => {
+      const sc = document.getElementById('selMountConv');
+      if (sc && sc.value) mountCutterOnConveyor(+sc.value);
     });
     const chkLegs = document.getElementById('chkAutoLegs');
     if (chkLegs) chkLegs.addEventListener('change', e => {
@@ -4206,12 +4364,10 @@ window.addEventListener('resize', () => {
 /* ============================================================
    15. INIT & OPTIMIZED RENDER LOOP
    ============================================================ */
-try { loadConfig(); } catch (e) { console.warn('loadConfig fallback:', e); }
-try { loadSavedTemplatesList(); } catch (e) { console.warn('loadSavedTemplatesList fallback:', e); }
-try { loadSavedCustomEquipment(); } catch (e) { console.warn('loadSavedCustomEquipment fallback:', e); try { localStorage.removeItem('thf_custom_equip_v1'); } catch {} }
-let _restored = false;
-try { _restored = restoreSavedConfiguration(); } catch (e) { console.warn('Workspace restore failed, loading default preset:', e); }
-if (!_restored) loadPreset('bun');
+loadConfig();
+loadSavedTemplatesList();
+loadSavedCustomEquipment();
+if (!restoreSavedConfiguration()) loadPreset('bun');
 // Auto-bypass auth gate in local/iframe preview ONLY if no Google Client ID is set yet?
 // Keep auth gate clean, OR let users click "Mở ngay" — actually let's show the full 3D scene behind a crisp modal or let preview open directly if inside sandboxed iframe with no client ID so visual render is immediately rich!
 enterApp({ email: appCfg.adminEmail, name: 'DuyTools', isAdmin: true });
