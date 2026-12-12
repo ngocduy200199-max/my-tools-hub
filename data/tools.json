@@ -1,8 +1,15 @@
 {
-  "updatedAt": "2026-12-12T01:51:03.951Z",
+  "updatedAt": "2026-12-12T01:54:47.805Z",
   "updatedBy": "ngocduy200199@gmail.com",
-  "latestSystemVersion": "v3.7.0 Pro",
+  "latestSystemVersion": "v3.7.2 Pro",
   "systemReleases": [
+    {
+      "version": "v3.7.2 Pro",
+      "note": "Cập nhật 6 file từ ZIP",
+      "filesCount": 6,
+      "updatedAt": "2026-12-12T01:54:47.805Z",
+      "updatedBy": "ngocduy200199@gmail.com"
+    },
     {
       "version": "v3.7.0 Pro",
       "note": "Cập nhật 6 file từ ZIP",
@@ -96,10 +103,6 @@
     "customMutedColor": "#94a3b8"
   },
   "allowedUsers": [],
-  "categories": [
-    "THF_Tools",
-    "ERP_Tools"
-  ],
   "tools": [
     {
       "id": "mo-phong-thf",
