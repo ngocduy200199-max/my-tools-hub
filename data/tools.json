@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T09:25:52.208Z",
+  "updatedAt": "2026-12-12T01:51:03.951Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.7.0 Pro",
   "systemReleases": [
@@ -101,37 +101,6 @@
     "ERP_Tools"
   ],
   "tools": [
-    {
-      "id": "erp-table-exporter-nopython-v3-3",
-      "name": "ERP Table Exporter NoPython v3.3",
-      "icon": "📦",
-      "color": "#6366f1",
-      "category": "ERP_Tools",
-      "version": "v1.0",
-      "versionNote": "",
-      "type": "file",
-      "visibility": "authorized",
-      "allowedEmails": [],
-      "description": "",
-      "guide": "",
-      "filePath": "files/erp-table-exporter-nopython-v3-3/v1-0_ERP_Table_Exporter_NoPython_v3.3.zip",
-      "fileName": "ERP_Table_Exporter_NoPython_v3.3.zip",
-      "fileSize": "18 KB",
-      "url": "",
-      "openNewTab": false,
-      "versions": [
-        {
-          "version": "v1.0",
-          "note": "Cập nhật mới",
-          "filePath": "files/erp-table-exporter-nopython-v3-3/v1-0_ERP_Table_Exporter_NoPython_v3.3.zip",
-          "fileName": "ERP_Table_Exporter_NoPython_v3.3.zip",
-          "fileSize": "18 KB",
-          "url": "",
-          "uploadedAt": "2026-12-11T03:57:57.183Z"
-        }
-      ],
-      "updatedAt": "2026-12-11T03:57:57.183Z"
-    },
     {
       "id": "mo-phong-thf",
       "name": "Mô phỏng THF",
