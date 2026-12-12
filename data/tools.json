@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T04:08:09.456Z",
+  "updatedAt": "2026-12-12T04:43:46.427Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.7.2 Pro",
   "systemReleases": [
@@ -102,14 +102,46 @@
     "customTextColor": "#f8fafc",
     "customMutedColor": "#94a3b8"
   },
-  "syncStamp": 1797048489456,
+  "syncStamp": 1797050626427,
   "allowedUsers": [],
   "categories": [
     "THF_Tools",
-    "ERP_Tools"
+    "ERP_Tools",
+    "HTML Tool"
   ],
   "pins": [],
   "tools": [
+    {
+      "id": "erp-maintenance-dashboard-tra-cuu-pareto-bao-duo",
+      "name": "ERP Maintenance Dashboard — Tra cứu & Pareto Bảo dưỡng",
+      "icon": "🚀",
+      "color": "#6366f1",
+      "category": "HTML Tool",
+      "version": "v1.0",
+      "versionNote": "",
+      "type": "html",
+      "visibility": "authorized",
+      "allowedEmails": [],
+      "description": "",
+      "guide": "",
+      "filePath": "tools/erp-maintenance-dashboard-tra-cuu-pareto-bao-duo__v1-0.html",
+      "fileName": "",
+      "fileSize": "",
+      "url": "",
+      "openNewTab": false,
+      "versions": [
+        {
+          "version": "v1.0",
+          "note": "Phát hành lần đầu",
+          "filePath": "tools/erp-maintenance-dashboard-tra-cuu-pareto-bao-duo__v1-0.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-12T04:43:46.420Z"
+        }
+      ],
+      "updatedAt": "2026-12-12T04:43:46.420Z"
+    },
     {
       "id": "lay-du-lieu-tu-man-hinh",
       "name": "Lấy Dữ liệu từ màn hình",
