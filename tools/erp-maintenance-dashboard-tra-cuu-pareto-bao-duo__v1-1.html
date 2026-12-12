@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Maintenance Dashboard — Tra cứu & Pareto Bảo dưỡng | DuyTools Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --brand: #1f4e78;
+      --brand-dark: #163a59;
+      --brand-soft: #eef5fb;
+    }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(31, 78, 120, 0.25);
+    }
+    .sticky-th th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #1f4e78;
+      color: #ffffff;
+    }
+    .drop-active {
+      border-color: #1f4e78 !important;
+      background-color: #eef5fb !important;
+    }
+    mark.hl {
+      background-color: #fef08a;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Upload / Drop Overlay Modal -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#1f4e78] text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+          <h2 class="text-base font-bold">Nạp dữ liệu Bảo dưỡng ERP (.xlsx / .csv)</h2>
+        </div>
+        <button id="btnCloseUploadModal" class="p-1 rounded-lg hover:bg-white/15 transition cursor-pointer" aria-label="Đóng">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="modalDropZone" class="border-2 border-dashed border-slate-300 hover:border-[#1f4e78] rounded-xl p-7 text-center transition cursor-pointer bg-slate-50/70">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-[#1f4e78] flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+          </div>
+          <div class="text-sm font-bold text-slate-800">Kéo thả file Excel từ ERP Exporter vào đây hoặc bấm để chọn</div>
+          <p class="text-xs text-slate-500 mt-1">Hỗ trợ <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.tsv</code>. Xử lý 100% cục bộ trên máy tính, dữ liệu không rời khỏi trình duyệt.</p>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt" class="hidden" />
+          <button id="btnModalPickFile" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1f4e78] hover:bg-[#163a59] text-white text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+            <span>Chọn file từ máy tính</span>
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label for="pasteTextarea" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#1f4e78]"></i>
+            <span>Hoặc dán trực tiếp bảng dữ liệu (Ctrl+V từ Excel / ERP)</span>
+          </label>
+          <textarea id="pasteTextarea" rows="3" placeholder="Dán dữ liệu có dòng tiêu đề ở hàng đầu tiên..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1f4e78]/30 resize-none"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button id="btnLoadSampleData" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer">Dùng lại dữ liệu mẫu D35F2020</button>
+            <button id="btnParsePaste" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">Phân tích dữ liệu dán</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-[#1f4e78] text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">ERP Maintenance Dashboard</h1>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">Thay thế lọc F5</span>
+            <span id="datasetSourceBadge" class="px-2 py-0.5 text-xs font-medium rounded-full bg-amber-400/25 text-amber-100 border border-amber-300/40">Dữ liệu mẫu D35F2020 (42 phiếu)</span>
+          </div>
+          <p class="text-xs text-blue-100/90 mt-0.5">Tra cứu không dấu tức thì · Bộ lọc đa tầng · Biểu đồ Pareto Top thiết bị hay hỏng · Cảnh báo thiếu Mã thiết bị</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnToggleMapping" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/25 transition cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>Ánh xạ cột</span>
+        </button>
+        <button id="btnOpenUpload" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Nạp file Excel</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Navigation + Global Instant Search & Multi-Layer Filter Bar -->
+  <div class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
+      <!-- Row 1: Tabs + Global Search -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+          <button class="tab-btn active inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer" data-tab="overview">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+            <span>Tổng quan & Pareto</span>
+          </button>
+          <button class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer" data-tab="search">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Tra cứu siêu tốc (F5)</span>
+            <span id="navFilteredCount" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#1f4e78]">0</span>
+          </button>
+          <button class="tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap cursor-pointer" data-tab="alerts">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+            <span>Cảnh báo thiếu Mã TB</span>
+            <span id="navAlertCount" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">0</span>
+          </button>
+        </div>
+
+        <!-- Instant Unaccented Search -->
+        <div class="relative flex-1 min-w-[240px] max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+          <input type="text" id="globalSearch" placeholder="Tìm không dấu tức thì (VD: may dong goi, bac dan, tb-dg-01)..." class="w-full pl-9 pr-16 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1f4e78]/30 focus:border-[#1f4e78]" />
+          <span id="searchSpeedBadge" class="absolute right-2.5 top-2 px-1.5 py-0.5 rounded bg-slate-200/80 text-[10px] font-mono text-slate-600">Ctrl+K</span>
+        </div>
+      </div>
+
+      <!-- Row 2: Multi-Layer Filter Controls -->
+      <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+        <select id="fltPlant" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-[#1f4e78]">
+          <option value="">Tất cả Nhà máy</option>
+        </select>
+        <select id="fltWorkshop" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-[#1f4e78] max-w-[210px]">
+          <option value="">Tất cả Phân xưởng / Bộ phận</option>
+        </select>
+        <select id="fltType" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-[#1f4e78]">
+          <option value="">Tất cả Loại phiếu</option>
+        </select>
+        <select id="fltStatus" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-[#1f4e78]">
+          <option value="">Tất cả Trạng thái</option>
+        </select>
+        <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-600">
+          <span>Từ:</span>
+          <input type="date" id="fltDateFrom" class="bg-transparent text-xs focus:outline-none" />
+          <span>→</span>
+          <input type="date" id="fltDateTo" class="bg-transparent text-xs focus:outline-none" />
+        </div>
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 text-xs font-medium text-rose-800 cursor-pointer select-none">
+          <input type="checkbox" id="fltMissingOnly" class="accent-rose-600" />
+          <span>Chỉ dòng thiếu Mã TB</span>
+        </label>
+        <button id="btnClearFilters" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Xóa lọc</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Collapsible Column Mapping Drawer -->
+  <div id="mappingDrawer" class="hidden bg-blue-50/80 border-b border-blue-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-bold text-[#1f4e78] flex items-center gap-1.5">
+          <i data-lucide="git-merge" class="w-4 h-4"></i>
+          <span>Ánh xạ cột dữ liệu ERP (tự nhận diện theo tên cột — có thể đổi tay nếu màn hình ERP khác cấu trúc)</span>
+        </div>
+        <button id="btnCloseMapping" class="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">Ẩn bảng ánh xạ</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Mã thiết bị</label><select id="mapEquipCode" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Tên thiết bị</label><select id="mapEquipName" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Phân xưởng / BP</label><select id="mapWorkshop" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Nhà máy</label><select id="mapPlant" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Loại phiếu</label><select id="mapType" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Số phiếu</label><select id="mapTicket" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Ngày phiếu</label><select id="mapDate" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Trạng thái</label><select id="mapStatus" class="w-full px-2 py-1 rounded border border-slate-300 bg-white"></select></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content (Global Drop Target) -->
+  <main id="mainDropArea" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- KPI Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Tổng phiếu (đang lọc)</span>
+          <i data-lucide="file-text" class="w-4 h-4 text-[#1f4e78]"></i>
+        </div>
+        <div id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        <div id="kpiTotalSub" class="text-[11px] text-slate-500 mt-0.5">Trên tổng 0 dòng gốc</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Thiết bị phát sinh</span>
+          <i data-lucide="cpu" class="w-4 h-4 text-blue-600"></i>
+        </div>
+        <div id="kpiUniqueEquip" class="text-2xl font-bold text-[#1f4e78] mt-1">0</div>
+        <div id="kpiWorkshopCount" class="text-[11px] text-slate-500 mt-0.5">Tại 0 phân xưởng</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Top 1 hay hỏng nhất</span>
+          <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div id="kpiTopMachine" class="text-sm font-bold text-slate-900 mt-1.5 truncate" title="">—</div>
+        <div id="kpiTopMachineSub" class="text-[11px] text-amber-700 font-semibold mt-0.5">0 lần (0%)</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span>Tỷ trọng Top 20% (Pareto)</span>
+          <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div id="kpiParetoShare" class="text-2xl font-bold text-emerald-700 mt-1">0%</div>
+        <div id="kpiParetoSub" class="text-[11px] text-slate-500 mt-0.5">Top 0 thiết bị chiếm đa số</div>
+      </div>
+
+      <button id="kpiAlertCard" class="col-span-2 lg:col-span-1 text-left bg-rose-50/70 hover:bg-rose-50 rounded-xl border border-rose-200 p-4 shadow-xs transition cursor-pointer">
+        <div class="flex items-center justify-between text-xs font-semibold text-rose-700">
+          <span>Cảnh báo thiếu Mã TB</span>
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+        </div>
+        <div id="kpiMissingCode" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+        <div class="text-[11px] text-rose-600 mt-0.5">Bấm để xem danh sách lỗi →</div>
+      </button>
+    </section>
+
+    <!-- TAB 1: OVERVIEW & PARETO ANALYTICS -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+
+      <!-- Active Machine Filter Pill (when user clicks a Pareto bar) -->
+      <div id="activeMachinePill" class="hidden bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#1f4e78]">
+        <span>Đang lọc nhanh từ biểu đồ: <strong id="activeMachineLabel"></strong></span>
+        <button id="btnClearMachinePill" class="px-2.5 py-1 rounded-lg bg-white border border-blue-300 font-semibold hover:bg-blue-100 cursor-pointer">Bỏ chọn</button>
+      </div>
+
+      <!-- Featured Pareto Chart Card -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="bar-chart-2" class="w-5 h-5 text-[#1f4e78]"></i>
+              <span id="paretoChartTitle">Biểu đồ Pareto — Top theo Mã thiết bị</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Tùy biến trục nhóm, chỉ tiêu phân tích (Y), phân màu cột theo Nhà máy / Loại phiếu / Cột bất kỳ và hiển thị thêm chi tiết trên cột.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50/70">
+              <span class="text-[11px] font-semibold text-[#1f4e78]">Trục X:</span>
+              <select id="selParetoGroupBy" class="text-xs bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer max-w-[165px]">
+                <option value="equipCode" selected>Mã thiết bị</option>
+                <option value="equipName">Tên thiết bị</option>
+                <option value="equipBoth">Mã + Tên thiết bị</option>
+                <option value="workshop">Phân xưởng / Bộ phận</option>
+                <option value="plant">Nhà máy</option>
+                <option value="type">Loại phiếu</option>
+                <option value="status">Trạng thái</option>
+              </select>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50/70">
+              <span class="text-[11px] font-semibold text-emerald-800">Phân tích (Y):</span>
+              <select id="selParetoMetric" class="text-xs bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer max-w-[175px]">
+                <option value="count" selected>Số lần phát sinh (Phiếu)</option>
+                <option value="distinct:equipCode">Số thiết bị khác nhau</option>
+                <option value="distinct:ticket">Số mã phiếu duy nhất</option>
+              </select>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50/70">
+              <span class="text-[11px] font-semibold text-purple-800">Màu cột:</span>
+              <select id="selParetoColorBy" class="text-xs bg-transparent font-semibold text-slate-800 focus:outline-none cursor-pointer max-w-[165px]">
+                <option value="default" selected>Mặc định (Top 3 đậm)</option>
+                <option value="plant">Theo Nhà máy</option>
+                <option value="type">Theo Loại phiếu</option>
+                <option value="status">Theo Trạng thái</option>
+                <option value="workshop">Theo Phân xưởng</option>
+                <option value="ticket">Theo Mã phiếu</option>
+              </select>
+            </div>
+            <select id="selParetoTopN" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+              <option value="5">Top 5</option>
+              <option value="10" selected>Top 10</option>
+              <option value="15">Top 15</option>
+              <option value="20">Top 20</option>
+              <option value="9999">Tất cả</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Extra Bar Labels & Filter Sub-toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 mb-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-semibold text-slate-600">Hiện thêm trên cột &amp; tooltip:</span>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" id="chkParetoShowVal" class="accent-[#1f4e78]" checked />
+              <span>Số liệu</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" class="pareto-extra-chk accent-[#1f4e78]" value="plant" />
+              <span>Nhà máy</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" class="pareto-extra-chk accent-[#1f4e78]" value="workshop" />
+              <span>Phân xưởng</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" class="pareto-extra-chk accent-[#1f4e78]" value="ticket" />
+              <span>Mã phiếu</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" class="pareto-extra-chk accent-[#1f4e78]" value="type" />
+              <span>Loại phiếu</span>
+            </label>
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 cursor-pointer hover:border-blue-300">
+              <input type="checkbox" class="pareto-extra-chk accent-[#1f4e78]" value="status" />
+              <span>Trạng thái</span>
+            </label>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-900 cursor-pointer">
+            <input type="checkbox" id="chkParetoBreakdownOnly" class="accent-amber-600" />
+            <span>Chỉ tính Sự cố đột xuất</span>
+          </label>
+        </div>
+
+        <div class="relative h-80">
+          <canvas id="chartPareto"></canvas>
+        </div>
+      </div>
+
+      <!-- Secondary Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Workshop Breakdown -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Số phiếu theo Phân xưởng / Bộ phận</h3>
+            <p class="text-xs text-slate-500">Bấm vào phân xưởng để lọc chéo biểu đồ Pareto.</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartWorkshop"></canvas>
+          </div>
+        </div>
+
+        <!-- Monthly Trend -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Xu hướng phát sinh theo Tháng</h3>
+            <p class="text-xs text-slate-500">So sánh tổng phiếu bảo dưỡng & sự cố theo thời gian.</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartTrend"></canvas>
+          </div>
+        </div>
+
+        <!-- Type Doughnut -->
+        <div class="lg:col-span-3 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Cơ cấu Loại phiếu</h3>
+            <p class="text-xs text-slate-500">Tỷ lệ giữa sự cố, bảo dưỡng & kiểm tra.</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chartType"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FAST UNACCENTED SEARCH TABLE (F5 REPLACEMENT) -->
+    <section id="tab-search" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="tableSummaryLabel" class="text-xs font-bold text-slate-800">Đang hiển thị 0 dòng</span>
+            <button id="btnToggleCols" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer">
+              <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+              <span>Ẩn/Hiện cột</span>
+            </button>
+            <select id="selPageSize" class="px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-700">
+              <option value="50" selected>50 dòng / trang</option>
+              <option value="100">100 dòng / trang</option>
+              <option value="250">250 dòng / trang</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnExportFilteredXlsx" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Xuất đang lọc (.XLSX)</span>
+            </button>
+            <button id="btnExportFilteredCsv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-800 text-white transition cursor-pointer">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>Xuất .CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Column Picker -->
+        <div id="colPickerDrawer" class="hidden px-4 py-3 bg-blue-50/60 border-b border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-700">Chọn cột hiển thị & xuất file:</span>
+            <div class="flex gap-2">
+              <button id="btnColAll" class="text-xs text-[#1f4e78] hover:underline font-medium cursor-pointer">Chọn tất cả</button>
+              <button id="btnColNone" class="text-xs text-slate-500 hover:underline font-medium cursor-pointer">Bỏ chọn</button>
+            </div>
+          </div>
+          <div id="colPickerList" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto"></div>
+        </div>
+
+        <div class="overflow-auto max-h-[540px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="dataThead" class="sticky-th"></thead>
+            <tbody id="dataTbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="pageInfo">Hiển thị 0 dòng</span>
+          <div class="flex items-center gap-2">
+            <button id="btnPrevPage" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Trước</button>
+            <span id="pageNumLabel" class="font-semibold">1 / 1</span>
+            <button id="btnNextPage" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Sau</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA QUALITY ALERTS (MISSING EQUIPMENT CODE) -->
+    <section id="tab-alerts" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl border border-rose-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-rose-50/80 border-b border-rose-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-rose-900 flex items-center gap-2">
+              <i data-lucide="alert-octagon" class="w-5 h-5 text-rose-600"></i>
+              <span>Danh sách cảnh báo dòng nhập thiếu Mã thiết bị / Lỗi dữ liệu</span>
+            </h2>
+            <p class="text-xs text-rose-700 mt-0.5">Tự động rà soát các dòng bỏ trống Mã thiết bị, nhập ký tự rác (<code>-</code>, <code>N/A</code>, <code>0</code>) hoặc thiếu Tên thiết bị để gửi bổ sung trên ERP.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnExportAlertsXlsx" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Xuất danh sách lỗi (.XLSX)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Workshop Alert Breakdown Strip -->
+        <div id="alertWorkshopSummary" class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs"></div>
+
+        <div class="overflow-auto max-h-[500px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky-th">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Dòng Excel</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Cảnh báo</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Số phiếu</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Ngày phiếu</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Phân xưởng / BP</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Mã thiết bị</th>
+                <th class="px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap">Tên thiết bị</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">Loại phiếu / Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="alertTbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-3 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between text-xs text-slate-500 gap-2">
+      <span>ERP Maintenance Dashboard v1.0 — Tích hợp <strong>DuyTools Hub</strong> (Single-File HTML)</span>
+      <span>Xử lý 100% cục bộ trên trình duyệt · Không gửi dữ liệu ra ngoài</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // VIETNAMESE UNACCENTED NORMALIZER & DATE PARSER
+    // =========================================================================
+    function foldVi(str) {
+      return String(str ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseFlexibleDate(val) {
+      if (val === null || val === undefined || val === "") return null;
+      if (typeof val === "number" && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const s = String(val).trim();
+      // dd/MM/yyyy or dd-MM-yyyy
+      const m1 = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m1) {
+        const d = new Date(Number(m1[3]), Number(m1[2]) - 1, Number(m1[1]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      // yyyy-MM-dd or yyyy/MM/dd
+      const m2 = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (m2) {
+        const d = new Date(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      return null;
+    }
+
+    function formatDateYMD(d) {
+      if (!d) return "";
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function isInvalidEquipCode(code) {
+      const s = foldVi(code).replace(/\s+/g, "");
+      return !s || s === "-" || s === "--" || s === "n/a" || s === "na" || s === "null" || s === "0" || s === "chuaco" || s === "khongco";
+    }
+
+    // =========================================================================
+    // SAMPLE DATASET (Realistic Diginet ERP D35F2020 Maintenance Data)
+    // =========================================================================
+    function buildSampleDataset() {
+      const headers = [
+        "STT", "Loại phiếu", "Số phiếu", "Ngày phiếu", "Nhà máy",
+        "Mã bộ phận", "Tên bộ phận", "Mã thiết bị", "Tên thiết bị", "Trạng thái", "Ghi chú"
+      ];
+      const raw = [
+        ["Sự cố đột xuất", "SC-2026-101", "02/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Kẹt dao cắt nhiệt, thay cảm biến hành trình"],
+        ["Sự cố đột xuất", "SC-2026-102", "04/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Đứt dây curoa kéo màng"],
+        ["Sự cố đột xuất", "SC-2026-103", "06/10/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Rò rỉ phớt vòi số 4"],
+        ["Lệnh bảo dưỡng", "LBD-2026-041", "08/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-02", "Băng tải ra thành phẩm", "Hoàn tất", "Bôi trơn xích tải & căn chỉnh con lăn"],
+        ["Sự cố đột xuất", "SC-2026-104", "10/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "", "Máy đóng gói tự động #1", "Hoàn tất", "Báo lỗi biến tần trục chính (nhập thiếu mã TB)"],
+        ["Sự cố đột xuất", "SC-2026-105", "12/10/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Hoàn tất", "Nhiệt độ dầu cao, vệ sinh két giải nhiệt"],
+        ["Sự cố đột xuất", "SC-2026-106", "14/10/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Cảm biến quang nhận chai bị bụi"],
+        ["Kiểm tra định kỳ", "KT-2026-201", "16/10/2026", "NM Bình Dương", "SX03", "Kho thành phẩm", "TB-XN-02", "Xe nâng điện 2.5T", "Hoàn tất", "Kiểm tra nước cất bình ắc quy"],
+        ["Sự cố đột xuất", "SC-2026-107", "19/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Thay bạc đạn 6205 trục kéo"],
+        ["Lệnh bảo dưỡng", "LBD-2026-042", "21/10/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Hoàn tất", "Thay lọc gió & lọc tách dầu 2000h"],
+        ["Sự cố đột xuất", "SC-2026-108", "24/10/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-DN-04", "Máy dán nhãn tròn tự động", "Hoàn tất", "Lệch trục cuốn nhãn"],
+        ["Sự cố đột xuất", "SC-2026-109", "27/10/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Cháy điện trở gia nhiệt hàm ép dọc"],
+        ["Sự cố đột xuất", "SC-2026-110", "30/10/2026", "NM Long An", "SX04", "Phân xưởng Trộn nguyên liệu", "-", "Bồn trộn inox 1000L", "Đang xử lý", "Kêu bạc đạn hộp số (nhập dấu gạch ngang)"],
+        ["Sự cố đột xuất", "SC-2026-111", "02/11/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Van điện từ vòi 8 đóng không kín"],
+        ["Lệnh bảo dưỡng", "LBD-2026-043", "04/11/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Bảo dưỡng định kỳ tháng 11"],
+        ["Sự cố đột xuất", "SC-2026-112", "06/11/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-02", "Băng tải ra thành phẩm", "Hoàn tất", "Trượt dây belt băng tải"],
+        ["Sự cố đột xuất", "SC-2026-113", "09/11/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Hoàn tất", "Lỗi rơ-le áp suất khởi động"],
+        ["Sự cố đột xuất", "SC-2026-114", "11/11/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Gãy khớp nối mềm bơm cấp liệu"],
+        ["Kiểm tra định kỳ", "KT-2026-202", "13/11/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-DN-04", "Máy dán nhãn tròn tự động", "Hoàn tất", "Hiệu chỉnh tốc độ đồng bộ băng tải"],
+        ["Sự cố đột xuất", "SC-2026-115", "15/11/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Lỗi encoder đếm chiều dài túi"],
+        ["Lệnh bảo dưỡng", "LBD-2026-044", "17/11/2026", "NM Long An", "SX04", "Phân xưởng Trộn nguyên liệu", "TB-TR-01", "Bồn trộn inox 1000L", "Hoàn tất", "Thay nhớt hộp giảm tốc"],
+        ["Sự cố đột xuất", "SC-2026-116", "19/11/2026", "NM Bình Dương", "SX03", "Kho thành phẩm", "TB-XN-02", "Xe nâng điện 2.5T", "Hoàn tất", "Hỏng công tắc nâng hạ càng"],
+        ["Sự cố đột xuất", "SC-2026-117", "21/11/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Kẹt xi-lanh khí nén đẩy sản phẩm"],
+        ["Sự cố đột xuất", "SC-2026-118", "23/11/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "", "Máy siết nắp tự động #2", "Chờ vật tư", "Mòn má kẹp nắp (chưa chọn mã thiết bị)"],
+        ["Sự cố đột xuất", "SC-2026-119", "25/11/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Hoàn tất", "Xì hơi van xả nước tự động"],
+        ["Lệnh bảo dưỡng", "LBD-2026-045", "27/11/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Thay bộ gioăng silicone thực phẩm"],
+        ["Sự cố đột xuất", "SC-2026-120", "29/11/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-02", "Băng tải ra thành phẩm", "Hoàn tất", "Cháy khởi động từ motor băng tải"],
+        ["Sự cố đột xuất", "SC-2026-121", "01/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Hoàn tất", "Đứt dây nhiệt hàm ép ngang"],
+        ["Sự cố đột xuất", "SC-2026-122", "02/12/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Hoàn tất", "Cảm biến mức bồn chứa báo ảo"],
+        ["Lệnh bảo dưỡng", "LBD-2026-046", "03/12/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-LD-01", "Hệ thống lạnh Chiller 40HP", "Hoàn tất", "Vệ sinh dàn ngưng & đo gas lạnh"],
+        ["Sự cố đột xuất", "SC-2026-123", "04/12/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-DN-04", "Máy dán nhãn tròn tự động", "Hoàn tất", "Hỏng mắt đọc khe nhãn"],
+        ["Sự cố đột xuất", "SC-2026-124", "05/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Đang xử lý", "Rung lắc mạnh cụm dao cắt"],
+        ["Kiểm tra định kỳ", "KT-2026-203", "06/12/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Hoàn tất", "Đo độ rung đầu nén & dòng điện motor"],
+        ["Sự cố đột xuất", "SC-2026-125", "07/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "N/A", "Máy in date phun mực", "Chờ vật tư", "Nghẹt đầu phun mực (nhập N/A thay mã TB)"],
+        ["Sự cố đột xuất", "SC-2026-126", "08/12/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-CR-05", "Máy chiết rót 12 vòi", "Đang xử lý", "Bơm chiết định lượng sai số"],
+        ["Lệnh bảo dưỡng", "LBD-2026-047", "09/12/2026", "NM Bình Dương", "SX03", "Kho thành phẩm", "TB-XN-02", "Xe nâng điện 2.5T", "Hoàn tất", "Thay bánh tải PU mòn"],
+        ["Sự cố đột xuất", "SC-2026-127", "09/12/2026", "NM Long An", "SX04", "Phân xưởng Trộn nguyên liệu", "TB-TR-01", "Bồn trộn inox 1000L", "Hoàn tất", "Hỏng phớt cơ khí trục cánh khuấy"],
+        ["Sự cố đột xuất", "SC-2026-128", "10/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-01", "Máy đóng gói tự động #1", "Đang xử lý", "Thay bộ điều khiển nhiệt độ PID"],
+        ["Sự cố đột xuất", "SC-2026-129", "10/12/2026", "NM Bình Dương", "SX02", "Phân xưởng Chiết rót", "TB-DN-04", "Máy dán nhãn tròn tự động", "Hoàn tất", "Đứt dây đai kéo chai"],
+        ["Lệnh bảo dưỡng", "LBD-2026-048", "11/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-03", "Máy đóng thùng carton tự động", "Hoàn tất", "Thay lưỡi cắt băng keo & vệ sinh hút chân không"],
+        ["Sự cố đột xuất", "SC-2026-130", "11/12/2026", "NM Long An", "KT01", "Tổ Cơ điện", "TB-MN-03", "Máy nén khí trục vít 55kW", "Chờ vật tư", "Rò dầu phớt trục đầu nén"],
+        ["Kiểm tra định kỳ", "KT-2026-204", "12/12/2026", "NM Bình Dương", "SX01", "Phân xưởng Đóng gói", "TB-DG-02", "Băng tải ra thành phẩm", "Hoàn tất", "Kiểm tra căng dây băng tải định kỳ"]
+      ];
+      const rows = raw.map((r, i) => [String(i + 1), ...r]);
+      return { headers, rows, name: "Dữ liệu mẫu D35F2020 (42 phiếu)" };
+    }
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      headers: [],
+      rows: [],           // Array of { excelRow, cells[], searchIndex, parsedDate }
+      visibleCols: [],
+      sourceName: "",
+      mapping: {
+        equipCode: -1,
+        equipName: -1,
+        workshop: -1,
+        plant: -1,
+        type: -1,
+        ticket: -1,
+        date: -1,
+        status: -1
+      },
+      filters: {
+        search: "",
+        plant: "",
+        workshop: "",
+        type: "",
+        status: "",
+        dateFrom: "",
+        dateTo: "",
+        missingOnly: false,
+        machineKey: "",
+        paretoGroupByFilter: "",
+        paretoLabel: ""
+      },
+      paretoGroupBy: "equipCode",
+      paretoMetric: "count",
+      paretoColorBy: "default",
+      paretoShowVal: true,
+      paretoExtraFields: [],
+      paretoBreakdownOnly: false,
+      paretoTopN: 10,
+      sortCol: -1,
+      sortAsc: true,
+      page: 1,
+      pageSize: 50,
+      filteredRows: []
+    };
+
+    const charts = { pareto: null, workshop: null, trend: null, type: null };
+
+    // =========================================================================
+    // TOAST & DOWNLOAD HELPERS
+    // =========================================================================
+    function showToast(msg, type = "info") {
+      const colors = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-700 text-white border-emerald-600",
+        warn: "bg-amber-600 text-white border-amber-500",
+        error: "bg-rose-700 text-white border-rose-600"
+      };
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById("toastContainer").appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function encodeUtf8WithBom(str) {
+      const body = new TextEncoder().encode(str);
+      const out = new Uint8Array(body.length + 3);
+      out[0] = 0xEF; out[1] = 0xBB; out[2] = 0xBF;
+      out.set(body, 3);
+      return out;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // =========================================================================
+    // COLUMN AUTO-DETECTION & DATA LOADING
+    // =========================================================================
+    function autoDetectMapping(headers) {
+      const folded = headers.map(h => foldVi(h));
+      const findBest = (patterns) => {
+        for (const p of patterns) {
+          const idx = folded.findIndex(h => p.test(h));
+          if (idx >= 0) return idx;
+        }
+        return -1;
+      };
+      return {
+        equipCode: findBest([/^ma thiet bi$/, /ma thiet bi/, /ma tb/, /equip.*code/, /asset.*id/]),
+        equipName: findBest([/^ten thiet bi$/, /ten thiet bi/, /ten tb/, /ten may/, /equip.*name/]),
+        workshop:  findBest([/^ten bo phan$/, /phan xuong/, /bo phan/, /khu vuc/, /to doi/, /workshop/, /department/]),
+        plant:     findBest([/^nha may$/, /nha may/, /chi nhanh/, /co so/, /plant/]),
+        type:      findBest([/^loai phieu$/, /loai phieu/, /phan loai/, /loai bao duong/, /type/]),
+        ticket:    findBest([/^so phieu$/, /so phieu/, /ma phieu/, /so lenh/, /ticket/]),
+        date:      findBest([/^ngay phieu$/, /ngay phieu/, /ngay lap/, /ngay su co/, /ngay bat dau/, /ngay/]),
+        status:    findBest([/^trang thai$/, /trang thai/, /tinh trang/, /status/])
+      };
+    }
+
+    function populateMappingSelects() {
+      const mapIds = [
+        ["mapEquipCode", "equipCode"],
+        ["mapEquipName", "equipName"],
+        ["mapWorkshop", "workshop"],
+        ["mapPlant", "plant"],
+        ["mapType", "type"],
+        ["mapTicket", "ticket"],
+        ["mapDate", "date"],
+        ["mapStatus", "status"]
+      ];
+      mapIds.forEach(([domId, key]) => {
+        const sel = document.getElementById(domId);
+        sel.innerHTML = `<option value="-1">(Không dùng)</option>`;
+        state.headers.forEach((h, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = h;
+          sel.appendChild(opt);
+        });
+        sel.value = String(state.mapping[key]);
+      });
+    }
+
+    function loadDataset(headers, rawRows, sourceName) {
+      const maxCols = Math.max(headers.length, ...rawRows.map(r => r.length), 0);
+      const normHeaders = [];
+      for (let i = 0; i < maxCols; i++) {
+        const h = String(headers[i] ?? "").trim();
+        normHeaders.push(h || `Cột ${i + 1}`);
+      }
+
+      state.headers = normHeaders;
+      state.visibleCols = normHeaders.map((_, i) => i);
+      state.sourceName = sourceName;
+      state.mapping = autoDetectMapping(normHeaders);
+
+      // Build indexed rows (skip completely blank rows)
+      const indexed = [];
+      rawRows.forEach((r, idx) => {
+        const cells = [];
+        let hasData = false;
+        for (let i = 0; i < maxCols; i++) {
+          const val = String(r[i] ?? "").trim();
+          cells.push(val);
+          if (val) hasData = true;
+        }
+        if (!hasData) return;
+        indexed.push({
+          excelRow: idx + 2,
+          cells,
+          searchIndex: foldVi(cells.join(" | ")),
+          parsedDate: state.mapping.date >= 0 ? parseFlexibleDate(cells[state.mapping.date]) : null
+        });
+      });
+
+      state.rows = indexed;
+      state.sortCol = -1;
+      state.page = 1;
+      resetFiltersOnly();
+      populateMappingSelects();
+      populateFilterOptions();
+      renderColumnPicker();
+
+      const badge = document.getElementById("datasetSourceBadge");
+      badge.textContent = `${sourceName} (${indexed.length.toLocaleString("vi-VN")} dòng)`;
+      applyFiltersAndRender();
+    }
+
+    function rebuildDatesFromMapping() {
+      state.rows.forEach(r => {
+        r.parsedDate = state.mapping.date >= 0 ? parseFlexibleDate(r.cells[state.mapping.date]) : null;
+      });
+    }
+
+    function getCell(rowObj, roleKey) {
+      const ci = state.mapping[roleKey];
+      return ci >= 0 && ci < rowObj.cells.length ? rowObj.cells[ci] : "";
+    }
+
+    function getRowAlertReason(rowObj) {
+      const reasons = [];
+      if (state.mapping.equipCode >= 0) {
+        const code = getCell(rowObj, "equipCode");
+        if (isInvalidEquipCode(code)) reasons.push("Thiếu Mã thiết bị");
+      }
+      if (state.mapping.equipName >= 0) {
+        const nm = getCell(rowObj, "equipName");
+        if (!nm.trim()) reasons.push("Thiếu Tên thiết bị");
+      }
+      return reasons;
+    }
+
+    function populateFilterOptions() {
+      const fill = (domId, roleKey, allLabel) => {
+        const sel = document.getElementById(domId);
+        const prev = sel.value;
+        const vals = new Set();
+        if (state.mapping[roleKey] >= 0) {
+          state.rows.forEach(r => {
+            const v = getCell(r, roleKey);
+            if (v) vals.add(v);
+          });
+        }
+        const sorted = [...vals].sort((a, b) => a.localeCompare(b, "vi"));
+        sel.innerHTML = `<option value="">${allLabel}</option>`;
+        sorted.forEach(v => {
+          const opt = document.createElement("option");
+          opt.value = v;
+          opt.textContent = v;
+          sel.appendChild(opt);
+        });
+        sel.value = sorted.includes(prev) ? prev : "";
+      };
+
+      fill("fltPlant", "plant", "Tất cả Nhà máy");
+      fill("fltWorkshop", "workshop", "Tất cả Phân xưởng / Bộ phận");
+      fill("fltType", "type", "Tất cả Loại phiếu");
+      fill("fltStatus", "status", "Tất cả Trạng thái");
+
+      const pSel = document.getElementById("selParetoGroupBy");
+      if (pSel) {
+        const prev = state.paretoGroupBy || "equipCode";
+        const presets = [
+          ["equipCode", "Mã thiết bị"],
+          ["equipName", "Tên thiết bị"],
+          ["equipBoth", "Mã + Tên thiết bị"],
+          ["workshop", "Phân xưởng / Bộ phận"],
+          ["plant", "Nhà máy"],
+          ["type", "Loại phiếu"],
+          ["status", "Trạng thái"]
+        ];
+        pSel.innerHTML = "";
+        const og1 = document.createElement("optgroup");
+        og1.label = "Nhóm nhanh (chuẩn ERP)";
+        presets.forEach(([val, txt]) => {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = txt;
+          og1.appendChild(o);
+        });
+        pSel.appendChild(og1);
+
+        if (state.headers.length > 0) {
+          const og2 = document.createElement("optgroup");
+          og2.label = "Theo cột bất kỳ trong file Excel";
+          state.headers.forEach((h, idx) => {
+            const o = document.createElement("option");
+            o.value = `col:${idx}`;
+            o.textContent = h;
+            og2.appendChild(o);
+          });
+          pSel.appendChild(og2);
+        }
+        const validVals = [...pSel.options].map(o => o.value);
+        state.paretoGroupBy = validVals.includes(prev) ? prev : "equipCode";
+        pSel.value = state.paretoGroupBy;
+      }
+
+      // Populate Metric (Y-axis) selector including numeric columns detected from Excel
+      const mSel = document.getElementById("selParetoMetric");
+      if (mSel) {
+        const prevM = state.paretoMetric || "count";
+        mSel.innerHTML = "";
+        const ogBase = document.createElement("optgroup");
+        ogBase.label = "Đếm số lượng";
+        [
+          ["count", "Số lần phát sinh (Phiếu)"],
+          ["distinct:equipCode", "Số Mã thiết bị duy nhất"],
+          ["distinct:ticket", "Số Mã phiếu duy nhất"],
+          ["distinct:workshop", "Số Phân xưởng bị ảnh hưởng"]
+        ].forEach(([val, txt]) => {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = txt;
+          ogBase.appendChild(o);
+        });
+        mSel.appendChild(ogBase);
+
+        // Detect numeric columns in loaded sheet (exclude STT / index-like)
+        const numCols = [];
+        state.headers.forEach((h, idx) => {
+          if (/^stt$/i.test(h.trim())) return;
+          let numCnt = 0, nonEmpty = 0;
+          for (let i = 0; i < Math.min(state.rows.length, 200); i++) {
+            const raw = (state.rows[i].cells[idx] || "").trim();
+            if (!raw) continue;
+            nonEmpty++;
+            const cleaned = raw.replace(/,/g, "");
+            if (/^-?\d+(\.\d+)?$/.test(cleaned)) numCnt++;
+          }
+          if (nonEmpty > 0 && numCnt / nonEmpty >= 0.7) {
+            numCols.push({ idx, name: h });
+          }
+        });
+        if (numCols.length > 0) {
+          const ogSum = document.createElement("optgroup");
+          ogSum.label = "Tổng giá trị cột số (Sum)";
+          numCols.forEach(c => {
+            const o = document.createElement("option");
+            o.value = `sum:${c.idx}`;
+            o.textContent = `Tổng ${c.name}`;
+            ogSum.appendChild(o);
+          });
+          mSel.appendChild(ogSum);
+
+          const ogAvg = document.createElement("optgroup");
+          ogAvg.label = "Trung bình cột số (Avg)";
+          numCols.forEach(c => {
+            const o = document.createElement("option");
+            o.value = `avg:${c.idx}`;
+            o.textContent = `TB ${c.name}`;
+            ogAvg.appendChild(o);
+          });
+          mSel.appendChild(ogAvg);
+        }
+        const validM = [...mSel.options].map(o => o.value);
+        state.paretoMetric = validM.includes(prevM) ? prevM : "count";
+        mSel.value = state.paretoMetric;
+      }
+
+      // Populate Color-By selector
+      const cSel = document.getElementById("selParetoColorBy");
+      if (cSel) {
+        const prevC = state.paretoColorBy || "default";
+        cSel.innerHTML = "";
+        const ogC1 = document.createElement("optgroup");
+        ogC1.label = "Phân màu nhanh";
+        [
+          ["default", "Mặc định (Top 3 đậm)"],
+          ["plant", "Theo Nhà máy"],
+          ["type", "Theo Loại phiếu"],
+          ["status", "Theo Trạng thái"],
+          ["workshop", "Theo Phân xưởng"],
+          ["ticket", "Theo Mã phiếu"]
+        ].forEach(([val, txt]) => {
+          const o = document.createElement("option");
+          o.value = val;
+          o.textContent = txt;
+          ogC1.appendChild(o);
+        });
+        cSel.appendChild(ogC1);
+
+        if (state.headers.length > 0) {
+          const ogC2 = document.createElement("optgroup");
+          ogC2.label = "Theo cột bất kỳ trong file Excel";
+          state.headers.forEach((h, idx) => {
+            const o = document.createElement("option");
+            o.value = `col:${idx}`;
+            o.textContent = h;
+            ogC2.appendChild(o);
+          });
+          cSel.appendChild(ogC2);
+        }
+        const validC = [...cSel.options].map(o => o.value);
+        state.paretoColorBy = validC.includes(prevC) ? prevC : "default";
+        cSel.value = state.paretoColorBy;
+      }
+    }
+
+    function resetFiltersOnly() {
+      state.filters = {
+        search: "",
+        plant: "",
+        workshop: "",
+        type: "",
+        status: "",
+        dateFrom: "",
+        dateTo: "",
+        missingOnly: false,
+        machineKey: "",
+        paretoGroupByFilter: "",
+        paretoLabel: ""
+      };
+      document.getElementById("globalSearch").value = "";
+      document.getElementById("fltPlant").value = "";
+      document.getElementById("fltWorkshop").value = "";
+      document.getElementById("fltType").value = "";
+      document.getElementById("fltStatus").value = "";
+      document.getElementById("fltDateFrom").value = "";
+      document.getElementById("fltDateTo").value = "";
+      document.getElementById("fltMissingOnly").checked = false;
+    }
+
+    // =========================================================================
+    // FILTERING + KPI + CHARTS + TABLES
+    // =========================================================================
+    function getMachineKeyAndLabel(rowObj) {
+      const code = getCell(rowObj, "equipCode");
+      const name = getCell(rowObj, "equipName");
+      if (!isInvalidEquipCode(code)) {
+        return {
+          key: foldVi(code),
+          label: name ? `${code} — ${name}` : code,
+          shortLabel: code
+        };
+      }
+      if (name) {
+        return {
+          key: "__missing__" + foldVi(name),
+          label: `[Thiếu Mã] ${name}`,
+          shortLabel: name.slice(0, 18)
+        };
+      }
+      return { key: "__unknown__", label: "[Chưa nhập Thiết bị]", shortLabel: "[Trống]" };
+    }
+
+    function getParetoDimensionLabel(mode) {
+      const labels = {
+        equipCode: "Mã thiết bị",
+        equipName: "Tên thiết bị",
+        equipBoth: "Mã + Tên thiết bị",
+        workshop: "Phân xưởng / Bộ phận",
+        plant: "Nhà máy",
+        type: "Loại phiếu",
+        status: "Trạng thái"
+      };
+      if (labels[mode]) return labels[mode];
+      if (mode && mode.startsWith("col:")) {
+        const idx = parseInt(mode.slice(4), 10);
+        return state.headers[idx] || "Cột dữ liệu";
+      }
+      return "Mã thiết bị";
+    }
+
+    function getParetoKeyAndLabel(rowObj, mode = state.paretoGroupBy) {
+      const trimShort = (txt, maxLen = 22) => txt.length > maxLen ? txt.slice(0, maxLen - 1) + "…" : txt;
+      if (mode === "equipCode") {
+        return getMachineKeyAndLabel(rowObj);
+      }
+      if (mode === "equipName") {
+        const name = getCell(rowObj, "equipName").trim();
+        const code = getCell(rowObj, "equipCode").trim();
+        if (!name) return { key: "__unknown__", label: "[Chưa nhập Tên TB]", shortLabel: "[Trống]" };
+        return {
+          key: foldVi(name),
+          label: !isInvalidEquipCode(code) ? `${name} (${code})` : name,
+          shortLabel: trimShort(name, 24)
+        };
+      }
+      if (mode === "equipBoth") {
+        const mk = getMachineKeyAndLabel(rowObj);
+        if (mk.key.startsWith("__")) return mk;
+        return {
+          key: mk.key,
+          label: mk.label,
+          shortLabel: trimShort(mk.label, 26)
+        };
+      }
+      if (["workshop", "plant", "type", "status"].includes(mode)) {
+        const v = getCell(rowObj, mode).trim();
+        if (!v) return { key: "__empty__", label: "(Trống)", shortLabel: "(Trống)" };
+        return { key: foldVi(v), label: v, shortLabel: trimShort(v, 24) };
+      }
+      if (mode && mode.startsWith("col:")) {
+        const idx = parseInt(mode.slice(4), 10);
+        const v = (idx >= 0 && idx < rowObj.cells.length ? rowObj.cells[idx] : "").trim();
+        if (!v) return { key: "__empty__", label: "(Trống)", shortLabel: "(Trống)" };
+        return { key: foldVi(v), label: v, shortLabel: trimShort(v, 24) };
+      }
+      return getMachineKeyAndLabel(rowObj);
+    }
+
+    function applyFiltersAndRender() {
+      const t0 = performance.now();
+      const f = state.filters;
+      const tokens = foldVi(f.search).split(/\s+/).filter(Boolean);
+      const fromD = f.dateFrom ? new Date(f.dateFrom + "T00:00:00") : null;
+      const toD = f.dateTo ? new Date(f.dateTo + "T23:59:59") : null;
+
+      const filtered = state.rows.filter(r => {
+        if (f.plant && getCell(r, "plant") !== f.plant) return false;
+        if (f.workshop && getCell(r, "workshop") !== f.workshop) return false;
+        if (f.type && getCell(r, "type") !== f.type) return false;
+        if (f.status && getCell(r, "status") !== f.status) return false;
+        if (fromD && (!r.parsedDate || r.parsedDate < fromD)) return false;
+        if (toD && (!r.parsedDate || r.parsedDate > toD)) return false;
+        if (f.missingOnly && getRowAlertReason(r).length === 0) return false;
+        if (f.machineKey && getParetoKeyAndLabel(r, f.paretoGroupByFilter || state.paretoGroupBy).key !== f.machineKey) return false;
+        if (tokens.length > 0) {
+          for (let i = 0; i < tokens.length; i++) {
+            if (!r.searchIndex.includes(tokens[i])) return false;
+          }
+        }
+        return true;
+      });
+
+      if (state.sortCol >= 0) {
+        const ci = state.sortCol;
+        const dir = state.sortAsc ? 1 : -1;
+        filtered.sort((a, b) => {
+          const va = a.cells[ci] || "";
+          const vb = b.cells[ci] || "";
+          const na = Number(va.replace(/,/g, ""));
+          const nb = Number(vb.replace(/,/g, ""));
+          if (va !== "" && vb !== "" && !isNaN(na) && !isNaN(nb)) return (na - nb) * dir;
+          return va.localeCompare(vb, "vi") * dir;
+        });
+      }
+
+      state.filteredRows = filtered;
+      const ms = (performance.now() - t0).toFixed(1);
+      document.getElementById("searchSpeedBadge").textContent = tokens.length ? `${ms}ms` : "Ctrl+K";
+
+      // Active machine pill
+      const pill = document.getElementById("activeMachinePill");
+      if (f.machineKey) {
+        pill.classList.remove("hidden");
+        const dimName = getParetoDimensionLabel(f.paretoGroupByFilter || state.paretoGroupBy);
+        const sample = f.paretoLabel || (filtered[0] ? getParetoKeyAndLabel(filtered[0], f.paretoGroupByFilter || state.paretoGroupBy).label : f.machineKey);
+        document.getElementById("activeMachineLabel").textContent = `${dimName}: ${sample}`;
+      } else {
+        pill.classList.add("hidden");
+      }
+
+      updateKpisAndAlerts(filtered);
+      renderCharts(filtered);
+      renderDataTable();
+    }
+
+    function updateKpisAndAlerts(rows) {
+      const total = rows.length;
+      const machineCounts = new Map();
+      const workshops = new Set();
+      const alertRows = [];
+
+      rows.forEach(r => {
+        const ws = getCell(r, "workshop");
+        if (ws) workshops.add(ws);
+        const reasons = getRowAlertReason(r);
+        if (reasons.length > 0) alertRows.push({ row: r, reasons });
+
+        const mk = getMachineKeyAndLabel(r);
+        if (!mk.key.startsWith("__")) {
+          const cur = machineCounts.get(mk.key) || { label: mk.label, count: 0 };
+          cur.count++;
+          machineCounts.set(mk.key, cur);
+        }
+      });
+
+      const sortedMachines = [...machineCounts.values()].sort((a, b) => b.count - a.count);
+      const validTotal = sortedMachines.reduce((s, x) => s + x.count, 0);
+
+      // Top 20% Pareto share
+      const top20Count = Math.max(1, Math.ceil(sortedMachines.length * 0.2));
+      const top20Sum = sortedMachines.slice(0, top20Count).reduce((s, x) => s + x.count, 0);
+      const paretoPct = validTotal > 0 ? Math.round((top20Sum / validTotal) * 100) : 0;
+
+      document.getElementById("kpiTotal").textContent = total.toLocaleString("vi-VN");
+      document.getElementById("kpiTotalSub").textContent = `Trên tổng ${state.rows.length.toLocaleString("vi-VN")} dòng gốc`;
+      document.getElementById("kpiUniqueEquip").textContent = sortedMachines.length.toLocaleString("vi-VN");
+      document.getElementById("kpiWorkshopCount").textContent = `Tại ${workshops.size} phân xưởng / bộ phận`;
+
+      if (sortedMachines.length > 0) {
+        const top1 = sortedMachines[0];
+        const pct = validTotal > 0 ? ((top1.count / validTotal) * 100).toFixed(1) : "0";
+        document.getElementById("kpiTopMachine").textContent = top1.label;
+        document.getElementById("kpiTopMachine").title = top1.label;
+        document.getElementById("kpiTopMachineSub").textContent = `${top1.count} lần (${pct}%)`;
+      } else {
+        document.getElementById("kpiTopMachine").textContent = "—";
+        document.getElementById("kpiTopMachineSub").textContent = "Chưa có dữ liệu";
+      }
+
+      document.getElementById("kpiParetoShare").textContent = `${paretoPct}%`;
+      document.getElementById("kpiParetoSub").textContent =
+        sortedMachines.length > 0 ? `Top ${top20Count}/${sortedMachines.length} thiết bị chiếm ${paretoPct}% phiếu` : "Chưa có dữ liệu";
+
+      document.getElementById("kpiMissingCode").textContent = alertRows.length.toLocaleString("vi-VN");
+      document.getElementById("navFilteredCount").textContent = total.toLocaleString("vi-VN");
+      document.getElementById("navAlertCount").textContent = alertRows.length.toLocaleString("vi-VN");
+
+      renderAlertsTable(alertRows);
+    }
+
+    function renderAlertsTable(alertRows) {
+      // Group alert count by workshop
+      const wsMap = new Map();
+      alertRows.forEach(({ row }) => {
+        const ws = getCell(row, "workshop") || "(Chưa rõ phân xưởng)";
+        wsMap.set(ws, (wsMap.get(ws) || 0) + 1);
+      });
+      const sumBox = document.getElementById("alertWorkshopSummary");
+      if (alertRows.length === 0) {
+        sumBox.innerHTML = `<span class="text-emerald-700 font-semibold">Tuyệt vời! Không phát hiện dòng nào thiếu Mã thiết bị trong phạm vi đang lọc.</span>`;
+      } else {
+        sumBox.innerHTML = `<span class="font-bold text-slate-700">Phân bổ lỗi theo phân xưởng:</span>` +
+          [...wsMap.entries()].sort((a, b) => b[1] - a[1]).map(([ws, cnt]) =>
+            `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold">${escapeHtml(ws)}: ${cnt} dòng</span>`
+          ).join("");
+      }
+
+      const tbody = document.getElementById("alertTbody");
+      tbody.innerHTML = "";
+      if (alertRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-emerald-700 font-medium">Không có dòng lỗi nào cần bổ sung.</td></tr>`;
+        return;
+      }
+
+      alertRows.forEach(({ row, reasons }, idx) => {
+        const tr = document.createElement("tr");
+        tr.className = idx % 2 === 0 ? "bg-white hover:bg-rose-50/50" : "bg-rose-50/20 hover:bg-rose-50/50";
+        const codeVal = getCell(row, "equipCode");
+        const noteIdx = state.headers.findIndex(h => /ghi chu|noi dung|mo ta/i.test(foldVi(h)));
+        const noteVal = noteIdx >= 0 ? row.cells[noteIdx] : "";
+        const typeVal = getCell(row, "type");
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono font-bold text-rose-700 border-r border-slate-200 whitespace-nowrap">#${row.excelRow}</td>
+          <td class="px-3 py-2 border-r border-slate-200 whitespace-nowrap">
+            ${reasons.map(rs => `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold mr-1">${escapeHtml(rs)}</span>`).join("")}
+          </td>
+          <td class="px-3 py-2 font-mono text-slate-800 border-r border-slate-200 whitespace-nowrap">${escapeHtml(getCell(row, "ticket") || "—")}</td>
+          <td class="px-3 py-2 text-slate-700 border-r border-slate-200 whitespace-nowrap">${escapeHtml(getCell(row, "date") || "—")}</td>
+          <td class="px-3 py-2 text-slate-700 border-r border-slate-200 whitespace-nowrap">${escapeHtml(getCell(row, "workshop") || "—")}</td>
+          <td class="px-3 py-2 font-mono text-rose-600 font-bold border-r border-slate-200 whitespace-nowrap">${codeVal ? escapeHtml(codeVal) : '<span class="italic text-rose-500">[TRỐNG]</span>'}</td>
+          <td class="px-3 py-2 text-slate-800 border-r border-slate-200 max-w-[220px] truncate" title="${escapeHtml(getCell(row, "equipName"))}">${escapeHtml(getCell(row, "equipName") || "—")}</td>
+          <td class="px-3 py-2 text-slate-600 max-w-[260px] truncate" title="${escapeHtml(typeVal + (noteVal ? " — " + noteVal : ""))}">${escapeHtml(typeVal)}${noteVal ? " · " + escapeHtml(noteVal) : ""}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // CHART.JS RENDERERS
+    // =========================================================================
+    function renderCharts(rows) {
+      if (typeof Chart === "undefined") return;
+
+      // 1. Pareto Chart (Dynamic Dimension + Multi-Metric + Color-By Stacking + Extra Bar/Tooltip Info)
+      const dimLabel = getParetoDimensionLabel(state.paretoGroupBy);
+      const metricMode = state.paretoMetric || "count";
+      const colorMode = state.paretoColorBy || "default";
+
+      const getMetricMeta = (m) => {
+        if (m === "count") return { label: "Số lần phát sinh", axis: "Số phiếu", isInt: true };
+        if (m === "distinct:equipCode") return { label: "Số Mã TB duy nhất", axis: "Số thiết bị", isInt: true };
+        if (m === "distinct:ticket") return { label: "Số Mã phiếu duy nhất", axis: "Số phiếu", isInt: true };
+        if (m === "distinct:workshop") return { label: "Số Phân xưởng", axis: "Số phân xưởng", isInt: true };
+        if (m.startsWith("sum:")) {
+          const name = state.headers[parseInt(m.slice(4), 10)] || "Giá trị";
+          return { label: `Tổng ${name}`, axis: name, isInt: false };
+        }
+        if (m.startsWith("avg:")) {
+          const name = state.headers[parseInt(m.slice(4), 10)] || "Giá trị";
+          return { label: `TB ${name}`, axis: name, isInt: false };
+        }
+        return { label: "Số lần phát sinh", axis: "Số phiếu", isInt: true };
+      };
+      const metricMeta = getMetricMeta(metricMode);
+
+      const getColorValue = (r, cMode) => {
+        if (cMode === "default") return "__all__";
+        if (["plant", "type", "status", "workshop", "ticket"].includes(cMode)) {
+          return getCell(r, cMode).trim() || "(Trống)";
+        }
+        if (cMode.startsWith("col:")) {
+          const idx = parseInt(cMode.slice(4), 10);
+          return (idx >= 0 && idx < r.cells.length ? r.cells[idx] : "").trim() || "(Trống)";
+        }
+        return "__all__";
+      };
+
+      const computeMetricValue = (rowList, m) => {
+        if (!rowList.length) return 0;
+        if (m === "count") return rowList.length;
+        if (m.startsWith("distinct:")) {
+          const role = m.slice(9);
+          const sSet = new Set();
+          rowList.forEach(r => {
+            const v = getCell(r, role).trim();
+            if (v && (role !== "equipCode" || !isInvalidEquipCode(v))) sSet.add(foldVi(v));
+          });
+          return sSet.size;
+        }
+        if (m.startsWith("sum:") || m.startsWith("avg:")) {
+          const idx = parseInt(m.slice(4), 10);
+          let sum = 0, cnt = 0;
+          rowList.forEach(r => {
+            const raw = (r.cells[idx] || "").replace(/,/g, "").trim();
+            const n = parseFloat(raw);
+            if (!isNaN(n)) { sum += n; cnt++; }
+          });
+          if (m.startsWith("avg:")) return cnt > 0 ? Number((sum / cnt).toFixed(2)) : 0;
+          return Number(sum.toFixed(2));
+        }
+        return rowList.length;
+      };
+
+      const titleEl = document.getElementById("paretoChartTitle");
+      if (titleEl) titleEl.textContent = `Biểu đồ Pareto — ${metricMeta.label} theo ${dimLabel}`;
+
+      const paretoRows = state.paretoBreakdownOnly
+        ? rows.filter(r => /su co|hong|dot xuat|breakdown/i.test(foldVi(getCell(r, "type"))))
+        : rows;
+
+      const isEquipMode = ["equipCode", "equipName", "equipBoth"].includes(state.paretoGroupBy);
+      const mMap = new Map();
+      paretoRows.forEach(r => {
+        const mk = getParetoKeyAndLabel(r, state.paretoGroupBy);
+        if (isEquipMode && mk.key.startsWith("__")) return;
+        const cur = mMap.get(mk.key) || { key: mk.key, label: mk.label, shortLabel: mk.shortLabel, rows: [] };
+        cur.rows.push(r);
+        mMap.set(mk.key, cur);
+      });
+
+      const sortedM = [...mMap.values()].map(item => ({
+        ...item,
+        val: computeMetricValue(item.rows, metricMode)
+      })).sort((a, b) => b.val - a.val);
+
+      const totalAllM = sortedM.reduce((acc, x) => acc + x.val, 0);
+      const topM = sortedM.slice(0, state.paretoTopN);
+
+      let cum = 0;
+      const cumPct = topM.map(x => {
+        cum += x.val;
+        return totalAllM > 0 ? Number(((cum / totalAllM) * 100).toFixed(1)) : 0;
+      });
+
+      const BAR_PALETTE = [
+        "#1f4e78", "#059669", "#d97706", "#7c3aed", "#0284c7",
+        "#e11d48", "#0d9488", "#ea580c", "#4f46e5", "#65a30d", "#64748b"
+      ];
+
+      const EXTRA_LABELS = {
+        plant: "Nhà máy",
+        workshop: "Phân xưởng",
+        ticket: "Mã phiếu",
+        type: "Loại phiếu",
+        status: "Trạng thái"
+      };
+
+      const datasets = [];
+      const isStacked = colorMode !== "default" && !metricMode.startsWith("avg:");
+
+      if (!isStacked) {
+        let barColors = topM.map((_, i) => i < 3 ? "#1f4e78" : "#4b83b4");
+        if (colorMode !== "default") {
+          const domMap = new Map();
+          barColors = topM.map(item => {
+            const cnt = new Map();
+            item.rows.forEach(r => {
+              const cv = getColorValue(r, colorMode);
+              cnt.set(cv, (cnt.get(cv) || 0) + 1);
+            });
+            const dom = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "(Trống)";
+            if (!domMap.has(dom)) domMap.set(dom, BAR_PALETTE[domMap.size % BAR_PALETTE.length]);
+            return domMap.get(dom);
+          });
+        }
+        datasets.push({
+          type: "bar",
+          label: metricMeta.label,
+          data: topM.map(x => x.val),
+          backgroundColor: barColors,
+          borderRadius: 6,
+          yAxisID: "y"
+        });
+      } else {
+        const catTotals = new Map();
+        topM.forEach(item => {
+          item.rows.forEach(r => {
+            const cv = getColorValue(r, colorMode);
+            catTotals.set(cv, (catTotals.get(cv) || 0) + 1);
+          });
+        });
+        const sortedCats = [...catTotals.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+        const maxCats = 9;
+        const mainCats = sortedCats.slice(0, maxCats);
+        const hasOther = sortedCats.length > maxCats;
+        const finalCats = hasOther ? [...mainCats, "Khác"] : mainCats;
+
+        finalCats.forEach((cat, cIdx) => {
+          const seriesData = topM.map(item => {
+            const subRows = item.rows.filter(r => {
+              const cv = getColorValue(r, colorMode);
+              return cat === "Khác" ? !mainCats.includes(cv) : cv === cat;
+            });
+            return computeMetricValue(subRows, metricMode);
+          });
+          datasets.push({
+            type: "bar",
+            label: cat,
+            data: seriesData,
+            backgroundColor: BAR_PALETTE[cIdx % BAR_PALETTE.length],
+            borderRadius: cIdx === finalCats.length - 1 ? { topLeft: 5, topRight: 5 } : 0,
+            stack: "paretoStack",
+            yAxisID: "y"
+          });
+        });
+      }
+
+      datasets.push({
+        type: "line",
+        label: "Tỷ lệ tích lũy (%)",
+        data: cumPct,
+        borderColor: "#dc2626",
+        backgroundColor: "#dc2626",
+        borderWidth: 2.5,
+        pointRadius: 4,
+        tension: 0.25,
+        order: 0,
+        yAxisID: "y1"
+      });
+
+      const barOverlayPlugin = {
+        id: "paretoBarOverlay",
+        afterDatasetsDraw(chart) {
+          const showVal = state.paretoShowVal;
+          const extras = state.paretoExtraFields || [];
+          if (!showVal && extras.length === 0) return;
+
+          const { ctx, scales } = chart;
+          if (!scales.x || !scales.y) return;
+          ctx.save();
+          ctx.textAlign = "center";
+
+          topM.forEach((item, idx) => {
+            const xPos = scales.x.getPixelForValue(idx);
+            const yTop = scales.y.getPixelForValue(item.val);
+            const yBottom = scales.y.getPixelForValue(0);
+            const barHeight = yBottom - yTop;
+
+            if (showVal) {
+              ctx.font = "700 11px Inter, sans-serif";
+              ctx.fillStyle = "#0f172a";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(String(item.val), xPos, Math.max(14, yTop - 4));
+            }
+
+            if (extras.length > 0 && barHeight >= 34) {
+              const tags = [];
+              extras.slice(0, 2).forEach(role => {
+                const counts = new Map();
+                item.rows.forEach(r => {
+                  const v = getCell(r, role).trim();
+                  if (v) counts.set(v, (counts.get(v) || 0) + 1);
+                });
+                const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+                if (ranked.length > 0) {
+                  let txt = ranked[0][0];
+                  if (ranked.length > 1) txt += ` +${ranked.length - 1}`;
+                  if (txt.length > 14) txt = txt.slice(0, 13) + "…";
+                  tags.push(txt);
+                }
+              });
+
+              if (tags.length > 0) {
+                ctx.font = "600 9.5px Inter, sans-serif";
+                ctx.fillStyle = "rgba(255,255,255,0.95)";
+                ctx.textBaseline = "middle";
+                const centerY = yTop + Math.min(barHeight * 0.5, barHeight - 14);
+                tags.forEach((t, ti) => {
+                  const offset = (ti - (tags.length - 1) / 2) * 13;
+                  const drawY = centerY + offset;
+                  if (drawY > yTop + 10 && drawY < yBottom - 8) {
+                    ctx.fillText(t, xPos, drawY);
+                  }
+                });
+              }
+            }
+          });
+          ctx.restore();
+        }
+      };
+
+      if (charts.pareto) charts.pareto.destroy();
+      charts.pareto = new Chart(document.getElementById("chartPareto"), {
+        type: "bar",
+        data: {
+          labels: topM.map(x => x.shortLabel),
+          datasets
+        },
+        plugins: [barOverlayPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              const item = topM[elements[0].index];
+              if (item) {
+                const isSame = state.filters.machineKey === item.key && state.filters.paretoGroupByFilter === state.paretoGroupBy;
+                state.filters.machineKey = isSame ? "" : item.key;
+                state.filters.paretoGroupByFilter = isSame ? "" : state.paretoGroupBy;
+                state.filters.paretoLabel = isSame ? "" : item.label;
+                state.page = 1;
+                applyFiltersAndRender();
+              }
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                title: items => {
+                  const idx = items[0].dataIndex;
+                  return topM[idx] ? topM[idx].label : "";
+                },
+                afterBody: items => {
+                  const idx = items[0]?.dataIndex;
+                  const item = topM[idx];
+                  if (!item) return [];
+                  const lines = [];
+                  if (isStacked) {
+                    lines.push(`Tổng ${metricMeta.label}: ${item.val}`);
+                  }
+                  const extras = state.paretoExtraFields || [];
+                  extras.forEach(role => {
+                    const counts = new Map();
+                    item.rows.forEach(r => {
+                      const v = getCell(r, role).trim();
+                      if (v) counts.set(v, (counts.get(v) || 0) + 1);
+                    });
+                    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+                    if (ranked.length > 0) {
+                      const preview = ranked.slice(0, 4).map(([k, cnt]) => role === "ticket" ? k : `${k} (${cnt})`).join(", ");
+                      const more = ranked.length > 4 ? ` (+${ranked.length - 4})` : "";
+                      lines.push(`${EXTRA_LABELS[role] || role}: ${preview}${more}`);
+                    }
+                  });
+                  return lines;
+                }
+              }
+            },
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            x: { stacked: isStacked },
+            y: {
+              stacked: isStacked,
+              beginAtZero: true,
+              title: { display: true, text: metricMeta.axis },
+              ticks: metricMeta.isInt ? { precision: 0 } : {}
+            },
+            y1: {
+              beginAtZero: true,
+              max: 100,
+              position: "right",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Tích lũy (%)" },
+              ticks: { callback: v => v + "%" }
+            }
+          }
+        }
+      });
+
+      // 2. Workshop Horizontal Bar
+      const wsMap = new Map();
+      rows.forEach(r => {
+        const ws = getCell(r, "workshop") || "(Chưa rõ)";
+        wsMap.set(ws, (wsMap.get(ws) || 0) + 1);
+      });
+      const wsArr = [...wsMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      if (charts.workshop) charts.workshop.destroy();
+      charts.workshop = new Chart(document.getElementById("chartWorkshop"), {
+        type: "bar",
+        data: {
+          labels: wsArr.map(x => x[0]),
+          datasets: [{
+            label: "Số phiếu",
+            data: wsArr.map(x => x[1]),
+            backgroundColor: "#2563eb",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              const chosen = wsArr[elements[0].index][0];
+              if (chosen !== "(Chưa rõ)") {
+                const next = state.filters.workshop === chosen ? "" : chosen;
+                state.filters.workshop = next;
+                document.getElementById("fltWorkshop").value = next;
+                state.page = 1;
+                applyFiltersAndRender();
+              }
+            }
+          },
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // 3. Monthly Trend
+      const monthMap = new Map();
+      rows.forEach(r => {
+        if (!r.parsedDate) return;
+        const ym = `${r.parsedDate.getFullYear()}-${String(r.parsedDate.getMonth() + 1).padStart(2, "0")}`;
+        monthMap.set(ym, (monthMap.get(ym) || 0) + 1);
+      });
+      const monthArr = [...monthMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+      if (charts.trend) charts.trend.destroy();
+      charts.trend = new Chart(document.getElementById("chartTrend"), {
+        type: "line",
+        data: {
+          labels: monthArr.map(x => x[0].split("-").reverse().join("/")),
+          datasets: [{
+            label: "Tổng phiếu",
+            data: monthArr.map(x => x[1]),
+            borderColor: "#059669",
+            backgroundColor: "rgba(5, 150, 105, 0.14)",
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2.5,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      // 4. Ticket Type Doughnut
+      const typeMap = new Map();
+      rows.forEach(r => {
+        const t = getCell(r, "type") || "(Khác)";
+        typeMap.set(t, (typeMap.get(t) || 0) + 1);
+      });
+      const typeArr = [...typeMap.entries()].sort((a, b) => b[1] - a[1]);
+      const palette = ["#dc2626", "#1f4e78", "#059669", "#d97706", "#7c3aed", "#0891b2"];
+
+      if (charts.type) charts.type.destroy();
+      charts.type = new Chart(document.getElementById("chartType"), {
+        type: "doughnut",
+        data: {
+          labels: typeArr.map(x => x[0]),
+          datasets: [{
+            data: typeArr.map(x => x[1]),
+            backgroundColor: typeArr.map((_, i) => palette[i % palette.length]),
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: FAST PAGINATED TABLE
+    // =========================================================================
+    function renderColumnPicker() {
+      const box = document.getElementById("colPickerList");
+      box.innerHTML = "";
+      state.headers.forEach((h, idx) => {
+        const lbl = document.createElement("label");
+        lbl.className = "inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white border border-slate-200 text-xs text-slate-700 cursor-pointer hover:border-[#1f4e78]";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = state.visibleCols.includes(idx);
+        cb.className = "accent-[#1f4e78]";
+        cb.addEventListener("change", () => {
+          if (cb.checked) {
+            if (!state.visibleCols.includes(idx)) state.visibleCols.push(idx);
+            state.visibleCols.sort((a, b) => a - b);
+          } else {
+            state.visibleCols = state.visibleCols.filter(x => x !== idx);
+          }
+          renderDataTable();
+        });
+        const sp = document.createElement("span");
+        sp.textContent = h;
+        lbl.append(cb, sp);
+        box.appendChild(lbl);
+      });
+    }
+
+    function renderDataTable() {
+      const filtered = state.filteredRows;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      document.getElementById("tableSummaryLabel").textContent =
+        `Tìm thấy ${filtered.length.toLocaleString("vi-VN")} / ${state.rows.length.toLocaleString("vi-VN")} dòng`;
+
+      const thead = document.getElementById("dataThead");
+      thead.innerHTML = "";
+      const trH = document.createElement("tr");
+      const thIdx = document.createElement("th");
+      thIdx.className = "px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap";
+      thIdx.textContent = "#";
+      trH.appendChild(thIdx);
+
+      state.visibleCols.forEach(ci => {
+        const th = document.createElement("th");
+        th.className = "px-3 py-2.5 font-semibold border-r border-white/15 whitespace-nowrap cursor-pointer hover:bg-[#163a59] select-none";
+        const arrow = state.sortCol === ci ? (state.sortAsc ? " ▲" : " ▼") : "";
+        th.textContent = state.headers[ci] + arrow;
+        th.addEventListener("click", () => {
+          if (state.sortCol === ci) state.sortAsc = !state.sortAsc;
+          else { state.sortCol = ci; state.sortAsc = true; }
+          applyFiltersAndRender();
+        });
+        trH.appendChild(th);
+      });
+      thead.appendChild(trH);
+
+      const tbody = document.getElementById("dataTbody");
+      tbody.innerHTML = "";
+      const start = (state.page - 1) * state.pageSize;
+      const slice = filtered.slice(start, start + state.pageSize);
+
+      if (slice.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = Math.max(1, state.visibleCols.length + 1);
+        td.className = "px-4 py-10 text-center text-slate-400";
+        td.textContent = "Không có dòng nào khớp điều kiện lọc.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        slice.forEach((rowObj, rIdx) => {
+          const hasAlert = getRowAlertReason(rowObj).length > 0;
+          const tr = document.createElement("tr");
+          tr.className = hasAlert
+            ? "bg-rose-50/50 hover:bg-rose-50"
+            : (rIdx % 2 === 0 ? "bg-white hover:bg-blue-50/50" : "bg-slate-50/60 hover:bg-blue-50/50");
+
+          const tdNum = document.createElement("td");
+          tdNum.className = "px-3 py-1.5 text-slate-400 border-r border-slate-200 font-mono whitespace-nowrap";
+          tdNum.textContent = String(start + rIdx + 1);
+          tr.appendChild(tdNum);
+
+          state.visibleCols.forEach(ci => {
+            const td = document.createElement("td");
+            const val = rowObj.cells[ci] || "";
+            const isMissingEquipCell = ci === state.mapping.equipCode && isInvalidEquipCode(val);
+            td.className = "px-3 py-1.5 border-r border-slate-200 whitespace-nowrap max-w-[280px] truncate";
+            td.title = val;
+            if (isMissingEquipCell) {
+              td.innerHTML = `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[11px]">[THIẾU MÃ TB]</span>`;
+            } else if (!val) {
+              td.innerHTML = `<span class="text-slate-300 italic">—</span>`;
+            } else {
+              td.textContent = val;
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("pageInfo").textContent =
+        `Hiển thị ${filtered.length === 0 ? 0 : start + 1}–${Math.min(start + state.pageSize, filtered.length)} / ${filtered.length} dòng`;
+      document.getElementById("pageNumLabel").textContent = `${state.page} / ${totalPages}`;
+      document.getElementById("btnPrevPage").disabled = state.page <= 1;
+      document.getElementById("btnNextPage").disabled = state.page >= totalPages;
+    }
+
+    // =========================================================================
+    // FILE IMPORT & EXPORT
+    // =========================================================================
+    function parseDelimitedText(text) {
+      const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim().length > 0);
+      if (lines.length === 0) return null;
+      const delim = lines[0].includes("\t") ? "\t" : ",";
+      const matrix = lines.map(l => l.split(delim).map(c => c.replace(/^"(.*)"$/, "$1").trim()));
+      return { headers: matrix[0], rows: matrix.slice(1) };
+    }
+
+    function handleFileUpload(file) {
+      if (!file) return;
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (ext === "csv" || ext === "tsv" || ext === "txt") {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const parsed = parseDelimitedText(e.target.result || "");
+          if (!parsed) { showToast("File rỗng hoặc không đọc được.", "error"); return; }
+          loadDataset(parsed.headers, parsed.rows, file.name);
+          closeUploadModal();
+          showToast(`Đã nạp ${parsed.rows.length.toLocaleString("vi-VN")} dòng từ ${file.name}!`, "success");
+        };
+        reader.readAsText(file, "utf-8");
+        return;
+      }
+      if (typeof XLSX === "undefined") {
+        showToast("Thư viện đọc Excel chưa sẵn sàng — hãy dùng file CSV hoặc dán dữ liệu.", "error");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+          if (!aoa || aoa.length < 2) { showToast("Sheet đầu tiên không có đủ dữ liệu.", "warn"); return; }
+          loadDataset(aoa[0], aoa.slice(1), file.name);
+          closeUploadModal();
+          showToast(`Đã nạp ${(aoa.length - 1).toLocaleString("vi-VN")} dòng x ${aoa[0].length} cột từ ${file.name}!`, "success");
+        } catch (err) {
+          showToast("Lỗi đọc file Excel: " + err.message, "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportFilteredXlsx() {
+      if (typeof XLSX === "undefined") { showToast("Thư viện SheetJS chưa sẵn sàng.", "warn"); return; }
+      const cols = state.visibleCols;
+      const aoa = [
+        cols.map(ci => state.headers[ci]),
+        ...state.filteredRows.map(r => cols.map(ci => r.cells[ci]))
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, "ERP_Filtered");
+      XLSX.writeFile(wb, `ERP_BaoDuong_Loc_${formatDateYMD(new Date())}.xlsx`);
+      showToast(`Đã xuất ${state.filteredRows.length} dòng ra file Excel!`, "success");
+    }
+
+    function exportFilteredCsv() {
+      const cols = state.visibleCols;
+      const esc = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      const lines = [
+        cols.map(ci => esc(state.headers[ci])).join(","),
+        ...state.filteredRows.map(r => cols.map(ci => esc(r.cells[ci])).join(","))
+      ];
+      triggerDownload(new Blob([encodeUtf8WithBom(lines.join("\r\n"))], { type: "text/csv;charset=utf-8" }), `ERP_BaoDuong_Loc_${formatDateYMD(new Date())}.csv`);
+      showToast(`Đã xuất ${state.filteredRows.length} dòng ra file CSV!`, "success");
+    }
+
+    function exportAlertsXlsx() {
+      if (typeof XLSX === "undefined") { showToast("Thư viện SheetJS chưa sẵn sàng.", "warn"); return; }
+      const alertRows = state.filteredRows
+        .map(r => ({ r, reasons: getRowAlertReason(r) }))
+        .filter(x => x.reasons.length > 0);
+      if (alertRows.length === 0) { showToast("Không có dòng lỗi nào để xuất.", "info"); return; }
+
+      const aoa = [
+        ["Dòng Excel", "Lý do cảnh báo", ...state.headers],
+        ...alertRows.map(({ r, reasons }) => [r.excelRow, reasons.join("; "), ...r.cells])
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, "Canh_Bao_Thieu_MaTB");
+      XLSX.writeFile(wb, `Canh_Bao_Thieu_MaTB_${formatDateYMD(new Date())}.xlsx`);
+      showToast(`Đã xuất ${alertRows.length} dòng cảnh báo ra file Excel!`, "success");
+    }
+
+    // =========================================================================
+    // NAVIGATION & INIT
+    // =========================================================================
+    function switchTab(target) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === target));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("tab-" + target).classList.remove("hidden");
+    }
+
+    function openUploadModal() { document.getElementById("uploadModal").classList.remove("hidden"); }
+    function closeUploadModal() { document.getElementById("uploadModal").classList.add("hidden"); }
+
+    function initApp() {
+      if (typeof lucide !== "undefined") lucide.createIcons();
+
+      // Load rich sample dataset immediately
+      const sample = buildSampleDataset();
+      loadDataset(sample.headers, sample.rows, sample.name);
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById("kpiAlertCard").addEventListener("click", () => switchTab("alerts"));
+
+      // Upload modal & Global drag-and-drop
+      document.getElementById("btnOpenUpload").addEventListener("click", openUploadModal);
+      document.getElementById("btnCloseUploadModal").addEventListener("click", closeUploadModal);
+      document.getElementById("uploadModal").addEventListener("click", e => {
+        if (e.target.id === "uploadModal") closeUploadModal();
+      });
+
+      const fileInput = document.getElementById("fileInput");
+      document.getElementById("btnModalPickFile").addEventListener("click", e => { e.stopPropagation(); fileInput.click(); });
+      document.getElementById("modalDropZone").addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", e => {
+        if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+        fileInput.value = "";
+      });
+
+      ["modalDropZone", "mainDropArea"].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("drop-active"); });
+        el.addEventListener("dragleave", () => el.classList.remove("drop-active"));
+        el.addEventListener("drop", e => {
+          e.preventDefault();
+          el.classList.remove("drop-active");
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+        });
+      });
+
+      document.getElementById("btnParsePaste").addEventListener("click", () => {
+        const raw = document.getElementById("pasteTextarea").value || "";
+        if (!raw.trim()) { showToast("Hãy dán dữ liệu bảng vào ô trước.", "warn"); return; }
+        const parsed = parseDelimitedText(raw);
+        if (!parsed) { showToast("Không nhận diện được bảng dữ liệu.", "error"); return; }
+        loadDataset(parsed.headers, parsed.rows, "Clipboard_ERP");
+        closeUploadModal();
+        showToast(`Đã phân tích ${parsed.rows.length} dòng từ Clipboard!`, "success");
+      });
+
+      document.getElementById("btnLoadSampleData").addEventListener("click", () => {
+        const s = buildSampleDataset();
+        loadDataset(s.headers, s.rows, s.name);
+        closeUploadModal();
+        showToast("Đã nạp lại dữ liệu mẫu D35F2020.", "info");
+      });
+
+      // Mapping drawer
+      document.getElementById("btnToggleMapping").addEventListener("click", () => {
+        document.getElementById("mappingDrawer").classList.toggle("hidden");
+      });
+      document.getElementById("btnCloseMapping").addEventListener("click", () => {
+        document.getElementById("mappingDrawer").classList.add("hidden");
+      });
+      [
+        ["mapEquipCode", "equipCode"],
+        ["mapEquipName", "equipName"],
+        ["mapWorkshop", "workshop"],
+        ["mapPlant", "plant"],
+        ["mapType", "type"],
+        ["mapTicket", "ticket"],
+        ["mapDate", "date"],
+        ["mapStatus", "status"]
+      ].forEach(([domId, key]) => {
+        document.getElementById(domId).addEventListener("change", e => {
+          state.mapping[key] = parseInt(e.target.value, 10);
+          if (key === "date") rebuildDatesFromMapping();
+          populateFilterOptions();
+          applyFiltersAndRender();
+        });
+      });
+
+      // Instant Search & Filters
+      document.getElementById("globalSearch").addEventListener("input", e => {
+        state.filters.search = e.target.value;
+        state.page = 1;
+        applyFiltersAndRender();
+      });
+      window.addEventListener("keydown", e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const inp = document.getElementById("globalSearch");
+          inp.focus();
+          inp.select();
+        }
+      });
+
+      const bindFilter = (id, key, isCheck = false) => {
+        document.getElementById(id).addEventListener("change", e => {
+          state.filters[key] = isCheck ? e.target.checked : e.target.value;
+          state.page = 1;
+          applyFiltersAndRender();
+        });
+      };
+      bindFilter("fltPlant", "plant");
+      bindFilter("fltWorkshop", "workshop");
+      bindFilter("fltType", "type");
+      bindFilter("fltStatus", "status");
+      bindFilter("fltDateFrom", "dateFrom");
+      bindFilter("fltDateTo", "dateTo");
+      bindFilter("fltMissingOnly", "missingOnly", true);
+
+      document.getElementById("btnClearFilters").addEventListener("click", () => {
+        resetFiltersOnly();
+        state.page = 1;
+        applyFiltersAndRender();
+      });
+      document.getElementById("btnClearMachinePill").addEventListener("click", () => {
+        state.filters.machineKey = "";
+        state.filters.paretoGroupByFilter = "";
+        state.filters.paretoLabel = "";
+        state.page = 1;
+        applyFiltersAndRender();
+      });
+
+      // Pareto options
+      document.getElementById("selParetoGroupBy").addEventListener("change", e => {
+        state.paretoGroupBy = e.target.value || "equipCode";
+        renderCharts(state.filteredRows);
+      });
+      document.getElementById("selParetoMetric").addEventListener("change", e => {
+        state.paretoMetric = e.target.value || "count";
+        renderCharts(state.filteredRows);
+      });
+      document.getElementById("selParetoColorBy").addEventListener("change", e => {
+        state.paretoColorBy = e.target.value || "default";
+        renderCharts(state.filteredRows);
+      });
+      document.getElementById("chkParetoShowVal").addEventListener("change", e => {
+        state.paretoShowVal = e.target.checked;
+        renderCharts(state.filteredRows);
+      });
+      document.querySelectorAll(".pareto-extra-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+          state.paretoExtraFields = [...document.querySelectorAll(".pareto-extra-chk:checked")].map(el => el.value);
+          renderCharts(state.filteredRows);
+        });
+      });
+      document.getElementById("chkParetoBreakdownOnly").addEventListener("change", e => {
+        state.paretoBreakdownOnly = e.target.checked;
+        renderCharts(state.filteredRows);
+      });
+      document.getElementById("selParetoTopN").addEventListener("change", e => {
+        state.paretoTopN = parseInt(e.target.value, 10) || 10;
+        renderCharts(state.filteredRows);
+      });
+
+      // Table controls
+      document.getElementById("btnToggleCols").addEventListener("click", () => {
+        document.getElementById("colPickerDrawer").classList.toggle("hidden");
+      });
+      document.getElementById("btnColAll").addEventListener("click", () => {
+        state.visibleCols = state.headers.map((_, i) => i);
+        renderColumnPicker();
+        renderDataTable();
+      });
+      document.getElementById("btnColNone").addEventListener("click", () => {
+        state.visibleCols = [];
+        renderColumnPicker();
+        renderDataTable();
+      });
+      document.getElementById("selPageSize").addEventListener("change", e => {
+        state.pageSize = parseInt(e.target.value, 10) || 50;
+        state.page = 1;
+        renderDataTable();
+      });
+      document.getElementById("btnPrevPage").addEventListener("click", () => {
+        if (state.page > 1) { state.page--; renderDataTable(); }
+      });
+      document.getElementById("btnNextPage").addEventListener("click", () => {
+        const total = Math.max(1, Math.ceil(state.filteredRows.length / state.pageSize));
+        if (state.page < total) { state.page++; renderDataTable(); }
+      });
+
+      document.getElementById("btnExportFilteredXlsx").addEventListener("click", exportFilteredXlsx);
+      document.getElementById("btnExportFilteredCsv").addEventListener("click", exportFilteredCsv);
+      document.getElementById("btnExportAlertsXlsx").addEventListener("click", exportAlertsXlsx);
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>

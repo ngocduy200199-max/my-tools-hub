@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T04:43:56.275Z",
+  "updatedAt": "2026-12-12T04:44:08.940Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.7.2 Pro",
   "systemReleases": [
@@ -102,7 +102,7 @@
     "customTextColor": "#f8fafc",
     "customMutedColor": "#94a3b8"
   },
-  "syncStamp": 1797050636275,
+  "syncStamp": 1797050648940,
   "allowedUsers": [],
   "categories": [
     "THF_Tools",
@@ -114,21 +114,30 @@
       "id": "erp-maintenance-dashboard-tra-cuu-pareto-bao-duo",
       "name": "ERP Maintenance Dashboard — Tra cứu & Pareto Bảo dưỡng",
       "icon": "🚀",
-      "color": "#6366f1",
+      "color": "#f2e664",
       "category": "ERP_Tools",
-      "version": "v1.0",
+      "version": "v1.1",
       "versionNote": "",
       "type": "html",
       "visibility": "authorized",
       "allowedEmails": [],
       "description": "",
       "guide": "",
-      "filePath": "tools/erp-maintenance-dashboard-tra-cuu-pareto-bao-duo__v1-0.html",
+      "filePath": "tools/erp-maintenance-dashboard-tra-cuu-pareto-bao-duo__v1-1.html",
       "fileName": "",
       "fileSize": "",
       "url": "",
       "openNewTab": false,
       "versions": [
+        {
+          "version": "v1.1",
+          "note": "Cập nhật mới",
+          "filePath": "tools/erp-maintenance-dashboard-tra-cuu-pareto-bao-duo__v1-1.html",
+          "fileName": "",
+          "fileSize": "",
+          "url": "",
+          "uploadedAt": "2026-12-12T04:44:08.933Z"
+        },
         {
           "version": "v1.0",
           "note": "Phát hành lần đầu",
@@ -139,7 +148,7 @@
           "uploadedAt": "2026-12-12T04:43:46.420Z"
         }
       ],
-      "updatedAt": "2026-12-12T04:43:46.420Z"
+      "updatedAt": "2026-12-12T04:44:08.933Z"
     },
     {
       "id": "lay-du-lieu-tu-man-hinh",
