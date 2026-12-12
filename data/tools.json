@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T01:58:20.934Z",
+  "updatedAt": "2026-12-12T01:58:34.225Z",
   "updatedBy": "ngocduy200199@gmail.com",
   "latestSystemVersion": "v3.7.2 Pro",
   "systemReleases": [
@@ -102,12 +102,11 @@
     "customTextColor": "#f8fafc",
     "customMutedColor": "#94a3b8"
   },
-  "syncStamp": 1797040700934,
+  "syncStamp": 1797040714225,
   "allowedUsers": [],
   "categories": [
     "THF_Tools",
-    "ERP_Tools",
-    "HTML Tool"
+    "ERP_Tools"
   ],
   "pins": [],
   "tools": [
@@ -116,7 +115,7 @@
       "name": "Lấy Dữ liệu từ màn hình",
       "icon": "💻",
       "color": "#6366f1",
-      "category": "HTML Tool",
+      "category": "ERP_Tools",
       "version": "v1.0",
       "versionNote": "",
       "type": "html",
